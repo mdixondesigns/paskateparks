@@ -14,12 +14,17 @@
 #
 # Required GitHub Actions secrets (set via repo Settings → Secrets and variables → Actions):
 #   • SUPABASE_HOST_PROD              — e.g. djhuxetdljryleztkdrp.supabase.co
-#   • SUPABASE_PUBLISHABLE_KEY_PROD   — the sb_publishable_… key from .env.local
+#   • SUPABASE_PUBLISHABLE_KEY_PROD   — the sb_publishable_… key from .env.production.local
+#   • STAGING_SUPABASE_URL            — set by `pnpm setup:github` (https://<ref>.supabase.co)
+#   • STAGING_PUBLISHABLE_KEY         — set by `pnpm setup:github` from .env.local
 #
-# Pings production only (paskateparks-prod, ref djhuxetdljryleztkdrp —
-# labeled "paskateparks-dev" until 2026-10-31, when the secrets were renamed
-# from *_DEV). The staging project isn't pinged: if it pauses, only previews
-# and agent runs wait 10-30s, not real visitors.
+# Pings both projects:
+#   • production (paskateparks-prod, ref djhuxetdljryleztkdrp — labeled
+#     "paskateparks-dev" until 2026-10-31, when the secrets were renamed from *_DEV)
+#   • staging (paskateparks-staging, ref muxnketuxyvejmodrnum). Added 2026-12-06
+#     after it paused on 2026-11-08: a paused free-tier project doesn't wake on
+#     the next query, it needs a manual restore from the dashboard, and the
+#     ai-ready agent and Vercel previews both depend on staging.
 #
 # Failure mode: if the ping fails (DB really down, key rotated, etc.), the
 # workflow run goes red and GitHub emails the repo owner. That's the alerting
@@ -74,3 +79,27 @@ jobs:
             -H "Accept: application/json"
           echo ""
           echo "✓ keepalive OK"
+
+  ping-supabase-staging:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Ping Supabase (staging)
+        env:
+          URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          KEY: ${{ secrets.STAGING_PUBLISHABLE_KEY }}
+        run: |
+          # Fails (rather than warns) when unconfigured: a silent skip is how
+          # staging paused unnoticed last time.
+          if [ -z "$URL" ] || [ -z "$KEY" ]; then
+            echo "::error::Missing STAGING_SUPABASE_URL or STAGING_PUBLISHABLE_KEY — run pnpm setup:github."
+            exit 1
+          fi
+          # Staging's RLS hides parks from the publishable key, so this returns
+          # [] — still a real database query, which is all the keepalive needs.
+          curl --fail --silent --show-error --max-time 30 \
+            "${URL%/}/rest/v1/parks?select=id&limit=1" \
+            -H "apikey: $KEY" \
+            -H "Accept: application/json"
+          echo ""
+          echo "✓ staging keepalive OK"

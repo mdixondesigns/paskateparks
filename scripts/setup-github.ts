@@ -5,13 +5,16 @@
  *
  *   pnpm setup:github
  *
- * - Repo secrets STAGING_* from .env.local (the agent's staging access).
+ * - Repo secrets STAGING_* from .env.local (the agent's staging access, plus
+ *   the publishable key the daily keepalive ping uses).
  * - Environment `content-production`: deploys only from main. No required
  *   reviewer (merging the PR is the approval). Its secrets PROD_* come from
  *   .env.production.local and are only readable by jobs in that environment.
  */
 
 import { spawnSync } from "node:child_process";
+
+import { config as loadDotenv } from "dotenv";
 
 import { isProd, loadProjectEnv, type ProjectEnv } from "./content/apply";
 
@@ -74,6 +77,14 @@ function main() {
 
   console.log("Repo secrets (staging, for the agent):");
   setSecrets("STAGING", staging, []);
+  // For the daily keepalive ping (supabase-keepalive.yml), which keeps the
+  // free-tier staging project from pausing.
+  const stagingPublishable = loadDotenv({ path: ".env.local", processEnv: {}, quiet: true }).parsed
+    ?.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!stagingPublishable)
+    throw new Error(".env.local is missing NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY");
+  gh(["secret", "set", "STAGING_PUBLISHABLE_KEY", "--repo", REPO], stagingPublishable);
+  console.log("  ✓ STAGING_PUBLISHABLE_KEY");
 
   console.log(`Environment secrets (production, ${ENVIRONMENT} only):`);
   setSecrets("PROD", prod, ["--env", ENVIRONMENT]);
