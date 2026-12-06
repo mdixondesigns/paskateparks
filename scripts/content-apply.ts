@@ -7,7 +7,7 @@
  *                                        PRODUCTION (.env.production.local), copying
  *                                        photos from staging. Only runs when
  *                                        CONTENT_APPLY_PRODUCTION=yes — set by the
- *                                        approval-gated GitHub workflow.
+ *                                        post-merge GitHub workflow.
  *   pnpm content:apply --production --dry-run
  *                                        list what would be applied (read-only)
  */
@@ -104,7 +104,7 @@ async function applyToStaging() {
 async function applyToProduction(dryRun: boolean) {
   if (!dryRun && process.env.CONTENT_APPLY_PRODUCTION !== "yes") {
     console.error(
-      "Refusing: production applies only run from the approval-gated GitHub workflow\n" +
+      "Refusing: production applies only run from the post-merge GitHub workflow\n" +
         "(CONTENT_APPLY_PRODUCTION=yes). Use --dry-run to preview.",
     );
     process.exit(1);

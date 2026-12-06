@@ -31,14 +31,19 @@ Content PRs carry a changeset (`content/changes/NNNN-<slug>.json`, format in
 `content/README.md`) that the agent has already applied to **staging**, so the
 Vercel preview shows the real page. After you merge:
 
-1. The **Apply content to production** workflow starts and waits.
-2. GitHub emails you that a deployment needs review. Open it →
-   **Review deployments** → tick `content-production` → **Approve and deploy**.
-3. It copies the photos from staging and writes the changes to production.
+1. The **Apply content to production** workflow starts on its own.
+2. It copies the photos from staging and writes the changes to production.
    The live pages refresh within seconds (Supabase webhooks).
 
-Nothing reaches production without that approval. To see what's waiting
+**Merging is the approval**, so review the changeset (Files changed) and the
+Vercel preview before you merge. `main` only accepts PRs with a passing
+`check`, and the agent can open PRs but not merge them. To see what's waiting
 without applying: `pnpm content:apply --production --dry-run`.
+
+The `content-production` environment has no required reviewer (removed
+2026-12-06, while only the owner merges). Add one back (repo Settings →
+Environments → `content-production` → Required reviewers) if anyone else gets
+merge rights or auto-merge is turned on.
 
 **Edit content only through changesets from now on.** The agent edits
 existing parks starting from staging's copy, and lists replace — a change made
@@ -66,7 +71,7 @@ refreshes it from production.
 | Production content apply                     | `.github/workflows/content-apply.yml`    |
 | Claude login (Pro plan, expires ~Oct 2027)   | repo secret `CLAUDE_CODE_OAUTH_TOKEN`    |
 | Staging credentials (agent)                  | repo secrets `STAGING_*`                 |
-| Production credentials (approval-gated)      | `content-production` environment secrets |
+| Production credentials (main only)           | `content-production` environment secrets |
 
 Secrets are loaded from your local `.env.local` / `.env.production.local` with
 `pnpm setup:github` — re-run it after rotating any Supabase key.

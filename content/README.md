@@ -6,7 +6,7 @@ reviewed in a PR like code. One file per change, named `NNNN-<slug>.json` where
 
 Lifecycle: **staging** (`pnpm content:apply <file>`, shown in the Vercel
 preview) → PR merged → **production** (the "Apply content to production"
-workflow, after the owner approves it).
+workflow runs on its own after the merge — merging the PR is the approval).
 
 ## Commands
 

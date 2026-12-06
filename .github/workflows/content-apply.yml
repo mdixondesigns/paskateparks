@@ -1,9 +1,9 @@
 # Apply content changesets to PRODUCTION.
 #
-# Runs when a merge to main touches content/changes/, then WAITS: the
-# `content-production` environment requires the owner's approval. GitHub emails
-# "Review pending deployments"; click Review deployments → Approve. Only then do
-# the production credentials (environment secrets) unlock.
+# Runs when a merge to main touches content/changes/. Merging the PR is the
+# approval: the `content-production` environment has no required reviewer
+# (removed 2026-12-06) but deploys only from main, so its production
+# credentials (environment secrets) are never available to branches or PRs.
 #
 # Applies every changeset production hasn't had yet, in filename order, copying
 # their photos from staging storage. Supabase webhooks refresh the live pages.
