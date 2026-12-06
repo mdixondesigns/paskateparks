@@ -1,0 +1,18 @@
+{
+  "issue": 11,
+  "summary": "Reading Skatepark: add amenities (lights, porta-potty, lot and street parking)",
+  "parks": [
+    {
+      "slug": "reading",
+      "amenities": [
+        { "type": "bathroom", "present": true, "notes": "Porta" },
+        { "type": "drinking_water", "present": false },
+        { "type": "lights", "present": true },
+        { "type": "parking", "present": true, "notes": "Lot and street" },
+        { "type": "spectator_area", "present": false },
+        { "type": "onsite_shop", "present": false },
+        { "type": "equipment_rentals", "present": false }
+      ]
+    }
+  ]
+}
