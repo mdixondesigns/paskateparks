@@ -1,8 +1,8 @@
 // Real privacy policy authored 2026-07-13 against how the site actually works
 // post user-accounts-v1: in-browser-only geolocation, Supabase Auth accounts
 // (email + display name), suggest-an-edit submissions (optional name/email +
-// /24-truncated IP), and the three processors we send data to. No analytics or
-// tracking cookies — only the essential Supabase auth session cookie.
+// /24-truncated IP), and the processors we send data to. Google Analytics 4
+// (added Dec 2026) sets first-party analytics cookies; no advertising cookies.
 //
 // page.test.tsx guards the location copy and the contact email against
 // regressing; keep those phrasings if you edit.
@@ -19,7 +19,7 @@ export default function PrivacyPage() {
   return (
     <main id="main" className="mx-auto max-w-2xl px-4 py-8">
       <h1 className="text-3xl font-bold">Privacy</h1>
-      <p className="mt-2 text-sm text-neutral-600">Last updated: July 2026</p>
+      <p className="mt-2 text-sm text-neutral-600">Last updated: December 2026</p>
 
       <p className="mt-6">
         Pennsylvania Skateparks is a directory of skateparks across the state. We keep the amount of
@@ -87,8 +87,14 @@ export default function PrivacyPage() {
       <section className="mt-6">
         <h2 className="text-lg font-semibold">Cookies &amp; analytics</h2>
         <p className="mt-2">
-          This site does not run third-party analytics and does not set advertising or tracking
-          cookies.
+          We use Google Analytics to count visits and see which pages people find useful. It sets a
+          few cookies that tell repeat visits apart, and Google receives basic details such as the
+          pages you view, your approximate area, and your browser type. We do not use it to identify
+          you, and we do not set advertising cookies. You can opt out with Google&apos;s{" "}
+          <a href="https://tools.google.com/dlpage/gaoptout" className="underline">
+            browser add-on
+          </a>
+          .
         </p>
         <p className="mt-2">
           If you sign in, we set a single essential cookie that keeps you logged in as you move
@@ -114,6 +120,10 @@ export default function PrivacyPage() {
           <li>
             <strong>Resend</strong> &mdash; sends account emails such as address confirmation and
             password resets.
+          </li>
+          <li>
+            <strong>Google Analytics</strong> &mdash; anonymous visit statistics (see Cookies &amp;
+            analytics above).
           </li>
         </ul>
         <p className="mt-2">We do not sell your personal data.</p>

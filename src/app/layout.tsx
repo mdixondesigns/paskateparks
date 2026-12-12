@@ -2,6 +2,7 @@ import "./globals.css";
 
 import type { Metadata } from "next";
 
+import { Analytics } from "@/components/site/Analytics";
 import { Footer } from "@/components/site/Footer";
 import { SiteHeader } from "@/components/site/SiteHeader";
 
@@ -39,6 +40,7 @@ export default function RootLayout({
         {modal}
         <Footer />
       </body>
+      <Analytics />
     </html>
   );
 }
