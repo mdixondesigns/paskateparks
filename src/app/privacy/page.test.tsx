@@ -39,10 +39,11 @@ describe("/privacy page (CMT-1: real geolocation handling copy)", () => {
     expect(link).toHaveAttribute("href", "mailto:mike@paskateparks.com");
   });
 
-  it("states no third-party analytics or tracking cookies", () => {
+  it("discloses Google Analytics and no advertising cookies", () => {
     render(<PrivacyPage />);
     expect(screen.getByRole("heading", { level: 2, name: /cookies/i })).toBeInTheDocument();
-    expect(screen.getByText(/does not run third-party analytics/i)).toBeInTheDocument();
+    expect(screen.getByText(/We use Google Analytics/i)).toBeInTheDocument();
+    expect(screen.getByText(/do not set advertising cookies/i)).toBeInTheDocument();
   });
 
   it("discloses accounts + the processors we send data to", () => {
