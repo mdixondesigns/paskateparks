@@ -1,0 +1,26 @@
+{
+  "summary": "Lock Haven Skatepark: add description, opening year, surfaces, pump track, parking and links",
+  "parks": [
+    {
+      "slug": "lock-haven",
+      "fields": {
+        "park_type": "concrete_park",
+        "established_year": 2023,
+        "helmets": null,
+        "description": "<p>Lock Haven's skatepark is in Hoberman Park, at Park and Prospect Streets. The city opened this version in November 2023, on the same spot as an older skatepark that got heavy use during the pandemic. It pairs a poured concrete skatepark with a paved pump track, a loop of bumps and turns that you ride by pumping your body instead of pedaling or pushing.</p><p>Local riders helped shape the design, and American Ramp Company built it. A federal grant of $735,000 paid for it.</p><p>It's an easy place to bring kids of different ages. Hoberman Park also has a playground that volunteers helped build in 2024, plus ball fields and tennis and basketball courts. There's parking off East Park Street. Read the posted rules when you arrive, and bring a helmet for everyone who's riding.</p>"
+      },
+      "obstacles": ["pump_track"],
+      "riding_surfaces": ["concrete", "asphalt"],
+      "amenities": [
+        { "type": "parking", "present": true, "notes": "Lot off E Park St" }
+      ],
+      "links": [
+        {
+          "type": "website",
+          "url": "https://engage.zencity.io/lockhavenpa/en-US/projects/hoberman-park",
+          "label": "City of Lock Haven: Hoberman Park"
+        }
+      ]
+    }
+  ]
+}
