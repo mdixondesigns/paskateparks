@@ -1,0 +1,250 @@
+{
+  "summary": "First content batch: fill in 11 parks from official and local sources, and correct the safety rules at Boyce",
+  "parks": [
+    {
+      "slug": "boyce",
+      "fields": {
+        "park_type": "concrete_park",
+        "established_year": 2006,
+        "square_footage": 15000,
+        "hours": "8:00 am to sunset, daily",
+        "helmets": "required_all_ages",
+        "other_pads_required": true,
+        "allows_scooters": false,
+        "fee": false,
+        "vehicle_rules_notes": "No riders under 9. Ages 9 to 13 need an adult. Bikes may not have pegs. Scooters are not allowed inside the fence.",
+        "description": "<p>A 15,000 square foot concrete skatepark in Allegheny County's Boyce Park, open since 2006, with two bowls. Helmets and pads are required, and riders must be at least 9 years old. There is a pump track next door.</p>"
+      },
+      "obstacles": ["pool_bowl", "quarter_pipe"],
+      "riding_surfaces": ["concrete"],
+      "amenities": [
+        {
+          "type": "bathroom",
+          "present": true,
+          "notes": "At the bouldering park next door"
+        }
+      ],
+      "links": [
+        {
+          "type": "website",
+          "url": "https://www.alleghenycounty.us/Parks-and-Events/Activities/Bikes-Blades-and-Boards"
+        }
+      ]
+    },
+    {
+      "slug": "steelton",
+      "fields": {
+        "park_type": "concrete_park",
+        "established_year": 2017,
+        "hours": "Dawn to dusk, daily",
+        "helmets": null,
+        "fee": false,
+        "allows_bikes": true,
+        "allows_scooters": true,
+        "allows_roller_skates": true,
+        "description": "<p>A free, poured concrete skatepark in Steelton's Municipal Park, near Harrisburg. It opened in 2017 on two old tennis courts, and a second phase was finished in 2020. Arment Concrete built it. Skateboards, bikes, scooters and skates are all welcome.</p>"
+      },
+      "obstacles": [
+        "pool_bowl",
+        "hubba",
+        "bank_wedge",
+        "quarter_pipe",
+        "stair",
+        "flat_rail",
+        "grind_box_ledge"
+      ],
+      "riding_surfaces": ["concrete"],
+      "links": [
+        {
+          "type": "website",
+          "url": "https://www.steeltonpa.com/directory/steelton-skatepark/"
+        }
+      ]
+    },
+    {
+      "slug": "hollenback",
+      "fields": {
+        "park_type": "concrete_park",
+        "established_year": 2023,
+        "hours": "Dawn to dusk, daily",
+        "helmets": null,
+        "fee": false,
+        "allows_bikes": true,
+        "allows_scooters": true,
+        "description": "<p>A free, all-concrete skatepark in Hollenback Park, in the North End of Wilkes-Barre. It opened in August 2023, and local riders helped plan the layout.</p>"
+      },
+      "riding_surfaces": ["concrete"],
+      "amenities": [
+        {
+          "type": "parking",
+          "present": true,
+          "notes": "Lot in Hollenback Park"
+        }
+      ],
+      "links": [
+        {
+          "type": "website",
+          "url": "https://www.wilkes-barre.city/skatepark"
+        }
+      ]
+    },
+    {
+      "slug": "falls-township",
+      "fields": {
+        "helmets": "recommended",
+        "other_pads_required": false,
+        "fee": false,
+        "vehicle_rules_notes": "Children under 10 must be with an adult or guardian 16 or older. No motorized vehicles, e-bikes or e-scooters.",
+        "description": "<p>A free skatepark on the lake side of Falls Township Community Park. The township recommends helmets and pads, and children under 10 need an adult or guardian with them.</p>"
+      },
+      "links": [
+        {
+          "type": "website",
+          "url": "https://fallstwp.com/departments/parks-recreation/falls-township-community-park/"
+        }
+      ]
+    },
+    {
+      "slug": "bloomsburg",
+      "fields": {
+        "hours": "Dawn to dusk (Town Park hours)",
+        "helmets": null,
+        "fee": false,
+        "description": "<p>A free skatepark in Bloomsburg's Town Park. A flood ruined the original wooden park in 2011. Volunteers rebuilt it and it reopened in 2015, with a concrete section added in 2017.</p>"
+      },
+      "riding_surfaces": ["concrete"],
+      "amenities": [
+        {
+          "type": "lights",
+          "present": true
+        },
+        {
+          "type": "parking",
+          "present": true
+        },
+        {
+          "type": "bathroom",
+          "present": true,
+          "notes": "Seasonal, at the Little League fields"
+        }
+      ],
+      "links": [
+        {
+          "type": "website",
+          "url": "https://bloomsburgpa.org/parks-and-recreation/"
+        }
+      ]
+    },
+    {
+      "slug": "weston-field",
+      "fields": {
+        "park_type": "concrete_park",
+        "established_year": 2025,
+        "helmets": null,
+        "description": "<p>Scranton's newest skatepark, at Weston Field. The city opened this all-concrete park in October 2025, with quarter pipes, rails and stamped concrete. Pillar Design Studios designed it and Artisan Skateparks built it.</p>"
+      },
+      "obstacles": ["quarter_pipe"],
+      "riding_surfaces": ["concrete"],
+      "links": [
+        {
+          "type": "website",
+          "url": "https://scrantonpa.gov/mayor-cognetti-opens-new-weston-field-skate-park/"
+        }
+      ]
+    },
+    {
+      "slug": "doylestown",
+      "fields": {
+        "hours": "Monday to Thursday: 4:30 to 8:00 pm\nFriday: 4:30 to 9:00 pm\nSaturday and Sunday: noon to 6:00 pm\nCheck with the YMCA before you go.",
+        "helmets": null,
+        "fee": true,
+        "description": "<p>A skatepark run by the River Crossing YMCA in Doylestown. It's free for YMCA members, and everyone else is welcome for a guest fee. Anyone 17 or younger needs a liability waiver signed by a parent or guardian. The YMCA also offers skateboard lessons and summer camps here.</p>"
+      },
+      "links": [
+        {
+          "type": "website",
+          "url": "https://www.ymcarivercrossing.org/node/130"
+        }
+      ]
+    },
+    {
+      "slug": "leopold",
+      "fields": {
+        "park_type": "concrete_park",
+        "hours": "April to October: 8:00 am to 11:00 pm, daily\nNovember to March: 8:00 am to 9:00 pm, daily\nClosed when wet, icy or snowy.",
+        "helmets": "recommended",
+        "other_pads_required": false,
+        "allows_bikes": true,
+        "allows_roller_skates": true,
+        "vehicle_rules_notes": "No children under 6. Ages 6 to 10 need a parent with them. Bikes with pegs are not allowed in the concrete bowls. No motorized vehicles.",
+        "description": "<p>Findlay Township's skatepark at the Recreation and Sports Complex at Leopold Lake, in Imperial. It has a flow bowl, a pool, a half pipe, a spine and a fun box. The township planned to resurface the park in spring 2026.</p>"
+      },
+      "obstacles": ["pool_bowl", "quarter_pipe", "spine", "funbox", "picnic_table", "flat_rail"],
+      "riding_surfaces": ["concrete"],
+      "amenities": [
+        {
+          "type": "bathroom",
+          "present": true
+        },
+        {
+          "type": "parking",
+          "present": true
+        },
+        {
+          "type": "spectator_area",
+          "present": true,
+          "notes": "Bleachers"
+        }
+      ],
+      "links": [
+        {
+          "type": "website",
+          "url": "https://www.findlay.pa.us/Facilities/Facility/Details/-19"
+        }
+      ]
+    },
+    {
+      "slug": "milford",
+      "fields": {
+        "hours": "8:00 am to dusk, daily",
+        "helmets": null,
+        "vehicle_rules_notes": "Safety rules are posted at the entrance.",
+        "description": "<p>Milford Borough's skatepark, next to the ball field at 3rd and East Catharine Streets. Read the safety rules posted at the entrance before you ride. Dogs aren't allowed in the park.</p>"
+      },
+      "links": [
+        {
+          "type": "website",
+          "url": "https://www.milfordboro.org/milford-borough-parks"
+        }
+      ]
+    },
+    {
+      "slug": "elverson",
+      "fields": {
+        "park_type": "concrete_park",
+        "established_year": 2026,
+        "hours": "Dawn to dusk, daily",
+        "helmets": null,
+        "description": "<p>A community skatepark and pump track in Elverson's Livingood Park. Local skateboarders and their nonprofit, Action-Impact, got it built with grant money and donations. It held its grand opening in April 2026.</p>"
+      },
+      "obstacles": ["pump_track"],
+      "riding_surfaces": ["concrete"]
+    },
+    {
+      "slug": "peters-township-rec",
+      "fields": {
+        "street_address": "750 Bebout Rd",
+        "helmets": "recommended",
+        "other_pads_required": false,
+        "vehicle_rules_notes": "Children under 10 need an adult with them. Bike pegs are not allowed. No pets.",
+        "description": "<p>Peters Township's skatepark, in Peterswood Park behind the Community Recreation Center. The township strongly suggests a helmet, elbow pads and knee pads.</p>"
+      },
+      "links": [
+        {
+          "type": "website",
+          "url": "https://www.peterstownship.com/facilities/facility/details/Skate-Park-12"
+        }
+      ]
+    }
+  ]
+}
