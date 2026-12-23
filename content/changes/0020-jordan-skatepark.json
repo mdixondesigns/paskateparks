@@ -16,7 +16,11 @@
         { "type": "drinking_water", "present": true, "notes": "Seasonal" },
         { "type": "lights", "present": true },
         { "type": "parking", "present": true, "notes": "Lot" },
-        { "type": "spectator_area", "present": true, "notes": "Benches on the upper plaza, and a table" },
+        {
+          "type": "spectator_area",
+          "present": true,
+          "notes": "Benches on the upper plaza, and a table"
+        },
         { "type": "onsite_shop", "present": false },
         { "type": "equipment_rentals", "present": false }
       ]
