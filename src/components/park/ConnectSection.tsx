@@ -14,10 +14,10 @@ export function ConnectSection({ links }: Props) {
 
   return (
     <section aria-labelledby="connect-heading" className="px-4 py-4">
-      <h2 id="connect-heading" className="text-xs font-bold tracking-wider uppercase">
+      <h2 id="connect-heading" className="section-title">
         Connect
       </h2>
-      <ul role="list" className="mt-2 border-y">
+      <ul role="list" className="mt-3 grid gap-3">
         {connectLinks.map((l) => (
           <ParkLinkRow key={l.id} link={l} />
         ))}

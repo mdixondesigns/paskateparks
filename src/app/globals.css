@@ -1,17 +1,324 @@
 @import "tailwindcss";
 
-/* Interim light ground. The cream/ink palette in VISUAL-DESIGN.md is being
-   scrapped (full visual-design redo planned). Until the new system lands, lock
-   every visitor to a plain light rendering: `color-scheme: light` stops
-   dark-mode browsers from inverting the (light-only) site to an undesigned dark
-   canvas; white bg + near-black text is the neutral placeholder.
-   ponytail: placeholder theme only — the real palette arrives with the redesign. */
-:root {
-  color-scheme: light;
+/* Design tokens. VISUAL-DESIGN.md explains what each one is for; this block is
+   where the values live. Tailwind turns them into utilities (bg-paper,
+   text-ink-70, rounded-card, shadow-card, font-display). */
+@theme {
+  /* Surfaces */
+  --color-paper: #fafaf8;
+  --color-paper-alt: #f3f1ec;
+  --color-ink: #2e2a28;
+  --color-ink-deep: #232120;
+
+  /* Text */
+  --color-ink-70: #56504a;
+  --color-ink-50: #6e675f;
+  --color-cream: #f5f2ee;
+  --color-cream-dim: #ddd8d2;
+  --color-cream-dimmer: #bab3ab;
+
+  /* Brand. Yellow is the one loud accent (main buttons). Cyan, pink, green and
+     gold are for shapes only, never for text on a light surface. */
+  --color-yellow: #f0b93f;
+  --color-yellow-hover: #e2a92f;
+  --color-cyan: #6ee0f2;
+  --color-pink: #ef87a6;
+  --color-green: #63dd86;
+  --color-gold: #c6a24a;
+
+  /* Status */
+  --color-alert: #c4362f;
+  --color-open-bg: #d8f5df;
+  --color-open-fg: #2c6b3e;
+  --color-focus: #2c7f94;
+
+  /* Hairlines */
+  --color-rule: rgba(46, 42, 40, 0.1);
+  --color-rule-strong: rgba(46, 42, 40, 0.16);
+
+  --font-display: var(--font-baloo), system-ui, sans-serif;
+  --font-sans: var(--font-nunito-sans), system-ui, sans-serif;
+
+  --radius-card: 28px;
+  --radius-row: 22px;
+  --radius-thumb: 16px;
+
+  --shadow-card: 0 1px 0 rgba(46, 42, 40, 0.08), 0 12px 28px rgba(46, 42, 40, 0.05);
+  --shadow-row: 0 1px 0 rgba(46, 42, 40, 0.06), 0 6px 16px rgba(46, 42, 40, 0.05);
+  --shadow-row-hover: 0 1px 0 rgba(46, 42, 40, 0.08), 0 14px 30px rgba(46, 42, 40, 0.1);
 }
-body {
-  background-color: #ffffff;
-  color: #1b1612;
+
+@layer base {
+  :root {
+    /* Light-only site: stops dark-mode browsers from inverting it. */
+    color-scheme: light;
+  }
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 800;
+    line-height: 1.1;
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  .on-dark :focus-visible {
+    outline-color: var(--color-yellow);
+  }
+}
+
+@layer components {
+  /* ── Type ── */
+  .page-title {
+    font-size: clamp(2.125rem, 1.5rem + 2.8vw, 3.25rem);
+    line-height: 1.04;
+  }
+  .section-title {
+    font-size: clamp(1.5rem, 1.35rem + 0.7vw, 1.875rem);
+  }
+  .eyebrow {
+    font-size: 0.875rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-ink-50);
+  }
+
+  /* ── Links and buttons ── */
+  .link {
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-color: var(--color-yellow);
+    text-decoration-thickness: 3px;
+    text-underline-offset: 4px;
+  }
+  .link:hover {
+    color: var(--color-ink-70);
+  }
+  .btn {
+    display: inline-flex;
+    min-height: 48px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    padding: 0.625rem 1.5rem;
+    font-weight: 700;
+    line-height: 1.25;
+    text-align: center;
+    transition: background-color 160ms ease-out;
+  }
+  .btn:disabled {
+    opacity: 0.6;
+  }
+  .btn-primary {
+    background-color: var(--color-yellow);
+    color: var(--color-ink);
+  }
+  .btn-primary:hover:not(:disabled) {
+    background-color: var(--color-yellow-hover);
+  }
+  .btn-ink {
+    background-color: var(--color-ink);
+    color: var(--color-paper);
+  }
+  .btn-ink:hover:not(:disabled) {
+    background-color: #413b38;
+  }
+  .btn-outline {
+    border: 2px solid var(--color-rule-strong);
+    background-color: #fff;
+  }
+  .btn-outline:hover:not(:disabled) {
+    background-color: var(--color-paper-alt);
+  }
+  .btn-ghost {
+    border: 2px solid rgba(250, 250, 248, 0.4);
+    color: var(--color-paper);
+  }
+  .btn-ghost:hover {
+    background-color: rgba(250, 250, 248, 0.1);
+  }
+
+  /* ── Surfaces ── */
+  .card {
+    border-radius: var(--radius-card);
+    background-color: #fff;
+    box-shadow: var(--shadow-card);
+    padding: 1.375rem;
+  }
+  .row-card {
+    overflow: hidden;
+    border-radius: var(--radius-row);
+    background-color: #fff;
+    box-shadow: var(--shadow-row);
+    transition: box-shadow 160ms ease-out;
+  }
+  .row-card:has(> a:hover) {
+    box-shadow: var(--shadow-row-hover);
+  }
+  /* The card clips its contents, so its focus ring has to sit inside. */
+  .row-card > a:focus-visible {
+    outline-offset: -3px;
+    border-radius: var(--radius-row);
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 999px;
+    border: 1px solid var(--color-rule-strong);
+    background-color: #fff;
+    padding: 0.3125rem 0.875rem;
+    font-size: 1rem;
+    line-height: 1.4;
+  }
+  .field {
+    width: 100%;
+    min-height: 48px;
+    border: 2px solid var(--color-ink-50);
+    border-radius: 16px;
+    background-color: #fff;
+    padding: 0.625rem 1rem;
+    /* 16px or more, or iOS zooms the page when the field is tapped. */
+    font-size: 1rem;
+  }
+  .field::placeholder {
+    color: var(--color-ink-50);
+    opacity: 1;
+  }
+
+  /* ── Motifs. All decorative. ── */
+
+  /* Ply stripe: the layered edge of a skateboard deck. Percentage stops so
+     every layer survives at any height. */
+  .ply {
+    height: 14px;
+    flex: none;
+    background: linear-gradient(
+      to bottom,
+      #e6dcc9 0 34%,
+      #a8705a 34% 48%,
+      #c9b79a 48% 82%,
+      #6e8299 82% 100%
+    );
+  }
+  .ply-b {
+    background: linear-gradient(
+      to bottom,
+      #c9b79a 0 34%,
+      #c6a24a 34% 48%,
+      #e6dcc9 48% 82%,
+      #a8705a 82% 100%
+    );
+  }
+
+  /* Wheel dot: a skate wheel. Set the color with text-*. */
+  .wheel {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    flex: none;
+    border: 4.5px solid currentColor;
+    border-radius: 50%;
+  }
+
+  /* Dark block with the skatepark line pattern fading in from one corner. */
+  .pattern-dark {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background-color: var(--color-ink);
+    color: var(--color-cream);
+  }
+  .pattern-dark::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: url("./patterns/skatepark-tile.svg") right top / 400px 380px;
+    opacity: 0.3;
+    mask-image: radial-gradient(100% 120% at 100% 0%, #000 8%, transparent 70%);
+    pointer-events: none;
+  }
+
+  /* No-photo art: a brand color, a texture and a ramp, picked per park by
+     src/lib/placeholder-art.ts so a park always looks the same. */
+  .art {
+    position: relative;
+    overflow: hidden;
+  }
+  .art::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: url("./patterns/ramp.svg") center / 78% no-repeat;
+  }
+  .art-shop::after {
+    background-image: url("./patterns/wheel.svg");
+  }
+  .art-scene::after {
+    inset: auto 0 14px;
+    height: 72%;
+    background-image: url("./patterns/park-scene.svg");
+    background-position: center bottom;
+    background-size: auto 100%;
+  }
+  .art-dots {
+    background-image: radial-gradient(rgba(46, 42, 40, 0.16) 2px, transparent 2px);
+    background-size: 14px 14px;
+  }
+  .art-hatch {
+    background-image: repeating-linear-gradient(
+      135deg,
+      rgba(46, 42, 40, 0.12) 0 6px,
+      transparent 6px 14px
+    );
+  }
+  .art-arcs {
+    background-image: repeating-radial-gradient(
+      circle at 50% 165%,
+      transparent 0 16px,
+      rgba(46, 42, 40, 0.14) 16px 19px
+    );
+  }
+  .art-checker {
+    background-image: linear-gradient(
+      45deg,
+      rgba(46, 42, 40, 0.12) 25%,
+      transparent 25%,
+      transparent 75%,
+      rgba(46, 42, 40, 0.12) 75%
+    );
+    background-size: 18px 18px;
+  }
+
+  /* Park descriptions arrive as plain HTML from the database. */
+  .prose-park > * + * {
+    margin-top: 0.875rem;
+  }
+  .prose-park ul {
+    list-style: disc;
+    padding-left: 1.25rem;
+  }
+  .prose-park li + li {
+    margin-top: 0.375rem;
+  }
+  .prose-park li::marker {
+    color: var(--color-gold);
+  }
+  .prose-park a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }
 
 /* Tailwind v4 Preflight resets interactive controls to cursor: default. Restore
@@ -71,6 +378,54 @@ body[data-map-mounted="true"] .map-fallback-list {
   display: block;
 }
 
+/* Leaflet's own stylesheet loads later and unlayered, so these need the extra
+   selector weight to win. */
+body .leaflet-container {
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+}
+body .leaflet-control-attribution {
+  font-size: 0.6875rem;
+}
+body .leaflet-container .leaflet-bar {
+  overflow: hidden;
+  border: none;
+  border-radius: 16px;
+  box-shadow: 0 4px 14px rgba(46, 42, 40, 0.2);
+}
+body .leaflet-container .leaflet-bar a {
+  width: 44px;
+  height: 44px;
+  line-height: 44px;
+  color: var(--color-ink);
+}
+/* The bar clips its contents, so the focus ring has to sit inside. */
+body .leaflet-container .leaflet-bar a:focus-visible {
+  outline-offset: -3px;
+}
+body .leaflet-popup-content-wrapper {
+  border-radius: 20px;
+}
+body .leaflet-popup-content .map-popup p {
+  margin: 0;
+  line-height: 1.35;
+}
+body .leaflet-popup-content .map-popup__title {
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+body .leaflet-popup-content a.map-popup__link {
+  display: inline-block;
+  padding: 8px 0 2px;
+  color: var(--color-ink);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: var(--color-yellow);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 4px;
+}
+
 /* Popup thumbnail — wider crop, square-ish at the top of the popup. */
 .map-popup__thumb {
   display: block;
@@ -78,24 +433,23 @@ body[data-map-mounted="true"] .map-fallback-list {
   max-width: 180px;
   aspect-ratio: 4 / 3;
   object-fit: cover;
-  margin-bottom: 6px;
-  border-radius: 4px;
+  margin-bottom: 8px;
+  border-radius: 12px;
 }
 
 /* Persistent highlight on a list card while its map marker's popup is open.
    SyncedMapList adds .card-selected when popupopen fires for the matching
-   park id, removes it on popupclose. Subtle yellow background — designer can
-   refine in /design-review later. */
+   park id, removes it on popupclose. */
 .card-selected {
-  background-color: rgba(252, 211, 77, 0.5);
+  background-color: #fdf3dc;
+  box-shadow: inset 0 0 0 3px var(--color-yellow);
 }
 
 /* Soft transition on the park list when the bbox filter narrows/widens it
    (restored 2026-07-06). SyncedMapList toggles this class only when the
    visible-park-ID set actually changes (not on every moveend) — a pan that
    doesn't change what's shown does not trigger it. Respects
-   prefers-reduced-motion via the global override above. Designer can
-   refine in /design-review later. */
+   prefers-reduced-motion via the global override above. */
 .list-refreshing {
   opacity: 0.4;
   transition: opacity 150ms ease-out;

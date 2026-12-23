@@ -8,8 +8,8 @@ export function HoursStanzas({ hours }: Props) {
   if (!hours || hours.trim().length === 0) return null;
 
   return (
-    <section aria-labelledby="hours-heading" className="px-4 py-4">
-      <h2 id="hours-heading" className="text-xs font-bold tracking-wider uppercase">
+    <section aria-labelledby="hours-heading" className="card mx-4 my-4">
+      <h2 id="hours-heading" className="section-title">
         Hours
       </h2>
       <p className="mt-2 whitespace-pre-line">{hours}</p>

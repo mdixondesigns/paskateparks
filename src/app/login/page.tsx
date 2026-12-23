@@ -34,9 +34,8 @@ interface LoginPageProps {
   searchParams: Promise<{ mode?: string; error?: string; sent?: string }>;
 }
 
-const inputClass =
-  "w-full rounded-lg border border-neutral-300 px-3 py-2 text-base focus:outline-2 focus:outline-offset-1";
-const labelClass = "mb-1 block text-sm font-bold";
+const inputClass = "field";
+const labelClass = "mb-1 block text-base font-bold";
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
   const params = await searchParams;
@@ -46,11 +45,11 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   if (params.sent) {
     return (
       <main id="main" className="mx-auto max-w-sm px-4 py-16">
-        <h1 className="mb-4 text-2xl font-extrabold tracking-tight">Check your email</h1>
+        <h1 className="page-title mb-4">Check your email</h1>
         <p className="mb-6 text-base">
           We sent you a confirmation link. Click it and you&apos;ll be signed in and ready to go.
         </p>
-        <p className="text-sm text-neutral-600">
+        <p className="text-ink-70 text-sm">
           Nothing arriving? Check spam, or{" "}
           <Link href="/login?mode=signup" className="underline">
             try signing up again
@@ -63,10 +62,8 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
   return (
     <main id="main" className="mx-auto max-w-sm px-4 py-16">
-      <h1 className="mb-2 text-2xl font-extrabold tracking-tight">
-        {signup ? "Create your account" : "Welcome back"}
-      </h1>
-      <p className="mb-6 text-sm text-neutral-600">
+      <h1 className="page-title mb-2">{signup ? "Create your account" : "Welcome back"}</h1>
+      <p className="text-ink-70 mb-6 text-sm">
         {signup
           ? "Set a display name, confirm your email, and you're in."
           : "Sign in to manage your account."}
@@ -125,10 +122,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
             className={inputClass}
           />
         </div>
-        <button
-          type="submit"
-          className="w-full cursor-pointer rounded-lg bg-black px-4 py-2.5 font-bold text-white hover:bg-neutral-800"
-        >
+        <button type="submit" className="btn btn-primary w-full">
           {signup ? "Create account" : "Sign in"}
         </button>
       </form>

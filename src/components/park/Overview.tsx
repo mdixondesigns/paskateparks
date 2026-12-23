@@ -18,9 +18,8 @@ interface Props {
 // If a future feature opens up anon writes to this field, switch to a
 // sanitizer (DOMPurify or rehype-sanitize) before re-enabling.
 //
-// `space-y-3` provides vertical rhythm between the rendered <p> elements via
-// Tailwind's adjacent-sibling selector — works on innerHTML children, not just
-// React children. No @tailwindcss/typography dependency needed.
+// `.prose-park` (globals.css) spaces and styles the elements inside that HTML —
+// paragraphs, lists, links. No @tailwindcss/typography dependency needed.
 export function Overview({ park }: Props) {
   const hasDescription = park.description && park.description.trim().length > 0;
   const hasPhotos = park.photos.length > 0;
@@ -28,17 +27,14 @@ export function Overview({ park }: Props) {
 
   return (
     <section aria-labelledby="overview-heading" className="px-4 py-4">
-      <h2 id="overview-heading" className="text-xs font-bold tracking-wider uppercase">
+      <h2 id="overview-heading" className="section-title">
         Overview
       </h2>
       {hasDescription ? (
-        <div
-          className="mt-2 space-y-3 text-base leading-relaxed"
-          dangerouslySetInnerHTML={{ __html: park.description! }}
-        />
+        <div className="prose-park mt-3" dangerouslySetInnerHTML={{ __html: park.description! }} />
       ) : null}
       {hasPhotos ? (
-        <div className="mt-3">
+        <div className="mt-5">
           <PhotoGallery parkName={park.name} photos={park.photos} />
         </div>
       ) : null}

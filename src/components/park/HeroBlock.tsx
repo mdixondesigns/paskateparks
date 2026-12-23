@@ -1,4 +1,5 @@
 import { ResponsiveImage } from "./ResponsiveImage";
+import { placeholderArt } from "@/lib/placeholder-art";
 import type { ParkWithRelations } from "@/lib/park-query";
 
 interface Props {
@@ -8,8 +9,7 @@ interface Props {
 // Section 1 — hero. Photo (first park_photos by sort_order) + city/state eyebrow
 // + park name (H1, the only one on the page) + EST year pill + renovated tag.
 // Per D9 the hero contains photo + city/state + name + established year only.
-// Visual styling is deferred per A6 — semantic structure is set up so VISUAL-DESIGN.md
-// §16 can attach the dark band + photo treatment later.
+// Parks without a photo get a short drawn band instead (VISUAL-DESIGN.md §11).
 export function HeroBlock({ park }: Props) {
   // Prefer a purpose-shot panorama (parks.hero_photo_path); fall back to the
   // first gallery photo, which is also the map marker/popup thumbnail. When a
@@ -23,35 +23,48 @@ export function HeroBlock({ park }: Props) {
   const renovationYears = park.renovations.map((r) => r.year);
 
   return (
-    <header className="px-4 py-6">
+    <header className="px-4 pt-4 pb-3">
       {heroStoragePath ? (
-        <ResponsiveImage
-          storagePath={heroStoragePath}
-          alt={heroAlt}
-          sizes="(max-width: 768px) 100vw, 720px"
-          loading="eager"
-          fetchPriority="high"
-          // Lock the hero to a fixed landscape box so a portrait source can't
-          // blow the height out and push the profile down: 3:2 on mobile, 16:9
-          // (1920x1080) on desktop. object-cover crops the source to fit.
-          className="mb-4 block aspect-[3/2] w-full object-cover md:aspect-video"
-        />
-      ) : null}
-      <p className="text-sm tracking-wider uppercase">
+        <div className="rounded-card bg-paper-alt relative mb-6 overflow-hidden">
+          <ResponsiveImage
+            storagePath={heroStoragePath}
+            alt={heroAlt}
+            sizes="(max-width: 768px) 100vw, 720px"
+            loading="eager"
+            fetchPriority="high"
+            // Lock the hero to a fixed landscape box so a portrait source can't
+            // blow the height out and push the profile down: 3:2 on mobile, 16:9
+            // (1920x1080) on desktop. object-cover crops the source to fit.
+            className="block aspect-[3/2] w-full object-cover md:aspect-video"
+          />
+          <div className="ply absolute inset-x-0 bottom-0" aria-hidden="true" />
+        </div>
+      ) : (
+        <div
+          className={`${placeholderArt(park.name)} art-scene rounded-card mb-6 h-44 sm:h-56`}
+          aria-hidden="true"
+        >
+          <div className="ply absolute inset-x-0 bottom-0" />
+        </div>
+      )}
+      <p className="eyebrow">
         {park.city}, {park.state}
       </p>
-      <h1 className="mt-1 text-3xl font-bold">{park.name}</h1>
-      {park.alias ? (
-        <p className="mt-1 text-sm text-neutral-600 italic">Also known as {park.alias}</p>
-      ) : null}
-      <div className="mt-2 flex flex-wrap items-baseline gap-3 text-sm">
+      <h1 className="page-title mt-1">{park.name}</h1>
+      {park.alias ? <p className="text-ink-70 mt-2">Also known as {park.alias}</p> : null}
+      <div className="mt-4 flex flex-wrap gap-2 empty:hidden">
         {park.establishedYear ? (
-          <span aria-label={`Established ${park.establishedYear}`}>
+          <span aria-label={`Established ${park.establishedYear}`} className="chip gap-2 font-bold">
+            <span className="wheel text-cyan" aria-hidden="true" />
             EST. {park.establishedYear}
           </span>
         ) : null}
         {renovationYears.length > 0 ? (
-          <span aria-label={`Renovated in ${renovationYears.join(", ")}`}>
+          <span
+            aria-label={`Renovated in ${renovationYears.join(", ")}`}
+            className="chip gap-2 font-bold"
+          >
+            <span className="wheel text-pink" aria-hidden="true" />
             Renovated {renovationYears.join(", ")}
           </span>
         ) : null}

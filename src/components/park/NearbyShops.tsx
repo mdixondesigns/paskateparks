@@ -11,12 +11,12 @@ export function NearbyShops({ items }: Props) {
 
   return (
     <section aria-labelledby="nearby-shops-heading" className="px-4 py-4">
-      <h2 id="nearby-shops-heading" className="text-xs font-bold tracking-wider uppercase">
+      <h2 id="nearby-shops-heading" className="section-title">
         Nearby skate shops
       </h2>
-      <ul role="list" className="mt-2 border-y">
+      <ul role="list" className="mt-3 grid gap-3">
         {items.map((item, idx) => (
-          <NearbyCard key={`${item.href ?? item.name}-${idx}`} item={item} />
+          <NearbyCard key={`${item.href ?? item.name}-${idx}`} item={item} placeholder="shop" />
         ))}
       </ul>
     </section>

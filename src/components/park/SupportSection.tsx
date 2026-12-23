@@ -14,10 +14,10 @@ export function SupportSection({ links }: Props) {
 
   return (
     <section aria-labelledby="support-heading" className="px-4 py-4">
-      <h2 id="support-heading" className="text-xs font-bold tracking-wider uppercase">
+      <h2 id="support-heading" className="section-title">
         Support this park
       </h2>
-      <ul role="list" className="mt-2 border-y">
+      <ul role="list" className="mt-3 grid gap-3">
         {supportLinks.map((l) => (
           <ParkLinkRow key={l.id} link={l} />
         ))}

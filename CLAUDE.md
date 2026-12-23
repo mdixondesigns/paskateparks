@@ -43,11 +43,17 @@ Key routing rules:
 ## Design System
 
 Always read [VISUAL-DESIGN.md](VISUAL-DESIGN.md) before making any visual or UI
-decision in this repo. All font choices (Cabinet Grotesk), colors (the warm
-cream / ink + bright paint palette), spacing scale, the two-divider system
-(pinstripe-wood at dark/light boundaries, color-rule between cream sections),
-wordmark treatment, photography treatment, and component-level specs are
-defined there. Do not deviate without explicit user approval.
+decision in this repo. The fonts (Baloo 2 headings, Nunito Sans body), colors
+(near-white paper, warm ink, yellow as the one loud accent), shapes (large
+rounded cards, pill buttons), motifs (ply stripe, wheel dots, isometric
+skatepark patterns, no-photo art) and component specs are defined there. The
+values themselves live in the `@theme` block of
+[src/app/globals.css](src/app/globals.css); use those tokens and the shared
+classes (`.btn`, `.card`, `.row-card`, `.chip`, `.field`, `.section-title`)
+rather than new hex values. Do not deviate without explicit user approval.
+
+The earlier cream-and-pinstripe direction ("After Hours at the Park", Cabinet
+Grotesk) is retired. Ignore references to it in older docs.
 
 [VISUAL-DESIGN.md](VISUAL-DESIGN.md) is the visual source of truth.
 [DESIGN.md](DESIGN.md) is the product/architecture source of truth (locked

@@ -18,8 +18,8 @@ export function AddressRow({ park }: Props) {
   const fullAddress = [park.streetAddress, cityState, park.zip].filter(Boolean).join(", ");
 
   return (
-    <section aria-labelledby="address-heading" className="px-4 py-4">
-      <h2 id="address-heading" className="text-xs font-bold tracking-wider uppercase">
+    <section aria-labelledby="address-heading" className="card mx-4 my-4">
+      <h2 id="address-heading" className="section-title">
         Address
       </h2>
       <address className="mt-2 not-italic">
@@ -28,7 +28,7 @@ export function AddressRow({ park }: Props) {
         {park.zip ? <div>{park.zip}</div> : null}
       </address>
       {park.lat != null && park.lng != null ? (
-        <p className="mt-2">
+        <p className="mt-4">
           <DirectionsLink
             parkName={park.name}
             lat={park.lat}

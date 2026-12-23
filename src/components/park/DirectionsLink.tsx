@@ -39,6 +39,7 @@ export function DirectionsLink({ parkName, lat, lng, fullAddress }: Props) {
       href={href}
       rel="noopener noreferrer"
       target="_blank"
+      className="btn btn-primary w-full sm:w-auto"
       aria-label={`Get directions to ${fullAddress} (opens in your maps app)`}
     >
       Get directions →

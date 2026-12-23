@@ -46,7 +46,7 @@ function GalleryTile({
       aria-label={
         overflowCount ? `Show all ${total} photos` : `View photo ${index + 1} of ${total}`
       }
-      className={`group relative block min-w-0 overflow-hidden focus:ring-2 focus:ring-black focus:outline-none ${className}`}
+      className={`group rounded-row bg-paper-alt relative block min-w-0 overflow-hidden ${className}`}
     >
       <ResponsiveImage
         storagePath={photo.storagePath}
@@ -59,7 +59,7 @@ function GalleryTile({
       {overflowCount ? (
         <span
           aria-hidden="true"
-          className="absolute inset-0 flex items-center justify-center bg-black/55 text-lg font-semibold text-white"
+          className="bg-ink/70 font-display text-paper absolute inset-0 flex items-center justify-center text-xl font-bold"
         >
           +{overflowCount} more
         </span>

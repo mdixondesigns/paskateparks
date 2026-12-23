@@ -18,8 +18,8 @@ export const metadata = {
 export default function PrivacyPage() {
   return (
     <main id="main" className="mx-auto max-w-2xl px-4 py-8">
-      <h1 className="text-3xl font-bold">Privacy</h1>
-      <p className="mt-2 text-sm text-neutral-600">Last updated: December 2026</p>
+      <h1 className="page-title">Privacy</h1>
+      <p className="text-ink-70 mt-2 text-base">Last updated: December 2026</p>
 
       <p className="mt-6">
         Pennsylvania Skateparks is a directory of skateparks across the state. We keep the amount of
@@ -27,8 +27,8 @@ export default function PrivacyPage() {
         why, and who processes it.
       </p>
 
-      <section className="mt-6">
-        <h2 className="text-lg font-semibold">Your location</h2>
+      <section className="mt-8">
+        <h2 className="section-title">Your location</h2>
         <p className="mt-2">
           The homepage offers a “Find parks near me” button. When you tap it, your browser asks
           whether to share your device&rsquo;s location with this site.
@@ -50,8 +50,8 @@ export default function PrivacyPage() {
         </p>
       </section>
 
-      <section className="mt-6">
-        <h2 className="text-lg font-semibold">Accounts</h2>
+      <section className="mt-8">
+        <h2 className="section-title">Accounts</h2>
         <p className="mt-2">
           You can browse the entire site without an account. If you choose to create one, we collect
           your email address, a password, and a display name. Passwords are handled by our
@@ -70,8 +70,8 @@ export default function PrivacyPage() {
         </p>
       </section>
 
-      <section className="mt-6">
-        <h2 className="text-lg font-semibold">Suggesting an edit</h2>
+      <section className="mt-8">
+        <h2 className="section-title">Suggesting an edit</h2>
         <p className="mt-2">
           Each park page has a “Suggest an edit” form so you can help us keep park details accurate.
           The only required field is your suggested change. Your name and email are optional &mdash;
@@ -84,14 +84,14 @@ export default function PrivacyPage() {
         </p>
       </section>
 
-      <section className="mt-6">
-        <h2 className="text-lg font-semibold">Cookies &amp; analytics</h2>
+      <section className="mt-8">
+        <h2 className="section-title">Cookies &amp; analytics</h2>
         <p className="mt-2">
           We use Google Analytics to count visits and see which pages people find useful. It sets a
           few cookies that tell repeat visits apart, and Google receives basic details such as the
           pages you view, your approximate area, and your browser type. We do not use it to identify
           you, and we do not set advertising cookies. You can opt out with Google&apos;s{" "}
-          <a href="https://tools.google.com/dlpage/gaoptout" className="underline">
+          <a href="https://tools.google.com/dlpage/gaoptout" className="link">
             browser add-on
           </a>
           .
@@ -103,8 +103,8 @@ export default function PrivacyPage() {
         </p>
       </section>
 
-      <section className="mt-6">
-        <h2 className="text-lg font-semibold">Who processes your data</h2>
+      <section className="mt-8">
+        <h2 className="section-title">Who processes your data</h2>
         <p className="mt-2">
           We rely on a few service providers to run the site. They process data on our behalf and
           only for the purposes above:
@@ -129,11 +129,11 @@ export default function PrivacyPage() {
         <p className="mt-2">We do not sell your personal data.</p>
       </section>
 
-      <section className="mt-6">
-        <h2 className="text-lg font-semibold">Contact</h2>
+      <section className="mt-8">
+        <h2 className="section-title">Contact</h2>
         <p className="mt-2">
           Questions about your privacy, or want your account or data deleted? Email us at{" "}
-          <a className="underline" href="mailto:mike@paskateparks.com">
+          <a className="link" href="mailto:mike@paskateparks.com">
             mike@paskateparks.com
           </a>
           .

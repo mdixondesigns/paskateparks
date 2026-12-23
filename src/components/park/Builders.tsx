@@ -12,14 +12,14 @@ export function Builders({ builders }: Props) {
 
   return (
     <section aria-labelledby="builders-heading" className="px-4 py-4">
-      <h2 id="builders-heading" className="text-xs font-bold tracking-wider uppercase">
+      <h2 id="builders-heading" className="section-title">
         Built by
       </h2>
       <p className="mt-2">
         {builders.map((b, idx) => (
           <span key={b.id}>
             {b.url ? (
-              <a href={b.url} rel="noopener noreferrer" target="_blank">
+              <a href={b.url} rel="noopener noreferrer" target="_blank" className="link">
                 {b.name}
               </a>
             ) : (

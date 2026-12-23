@@ -2,14 +2,13 @@
 // so every avatar is initials on a deterministic accent color derived from
 // the user id. Same id → same color, forever, across devices.
 
-// The 5 bright accents from VISUAL-DESIGN.md §3. Ink text passes AA on
-// yellow/lime/teal; cream text on pink/red (contrast notes in §3).
+// Brand colors from VISUAL-DESIGN.md §3. Ink text passes AA on all of them.
 const AVATAR_COLORS = [
-  { bg: "#E94B6E", fg: "#FAF6EC" }, // pink
-  { bg: "#F4C536", fg: "#1A1612" }, // yellow
-  { bg: "#3FB3B3", fg: "#1A1612" }, // teal
-  { bg: "#D9402B", fg: "#FAF6EC" }, // red
-  { bg: "#92C44F", fg: "#1A1612" }, // lime
+  { bg: "#6EE0F2", fg: "#2E2A28" }, // cyan
+  { bg: "#EF87A6", fg: "#2E2A28" }, // pink
+  { bg: "#63DD86", fg: "#2E2A28" }, // green
+  { bg: "#F0B93F", fg: "#2E2A28" }, // yellow
+  { bg: "#C6A24A", fg: "#2E2A28" }, // gold
 ] as const;
 
 export function avatarColor(userId: string): (typeof AVATAR_COLORS)[number] {

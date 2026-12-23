@@ -194,19 +194,15 @@ export function HomeParkList({
       : `Showing ${countLabel}.`;
 
   return (
-    <section aria-labelledby="park-list-heading" className="px-4 py-4">
+    <section aria-labelledby="park-list-heading" className="px-4 py-5 lg:px-6">
       {/* tabIndex={-1} restored 2026-07-06 — makes this a valid, non-tab-order
           focus target so "See all parks" (SyncedMapList) can move focus here
           after a bbox reset instead of losing it to <body>. */}
-      <h2
-        id="park-list-heading"
-        tabIndex={-1}
-        className="text-xs font-bold tracking-wider uppercase"
-      >
+      <h2 id="park-list-heading" tabIndex={-1} className="section-title">
         {userLocation ? "Nearest to you" : "All Pennsylvania skateparks"}
       </h2>
 
-      <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
+      <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
         <label className="flex-1">
           <span className="sr-only">Filter parks by name or city</span>
           <input
@@ -214,7 +210,7 @@ export function HomeParkList({
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
             placeholder="Filter by name or city"
-            className="w-full rounded border px-3 py-2 text-sm"
+            className="field rounded-full px-5"
           />
         </label>
         <NearMeButton onLocation={handleLocation} onError={handleGeoError} />
@@ -222,12 +218,16 @@ export function HomeParkList({
 
       {/* P1-A: announce sort/filter state changes. aria-live=polite so it
           doesn't interrupt the user mid-typing. */}
-      <div role="status" aria-live="polite" className={status ? "mt-2 text-sm" : "sr-only"}>
+      <div
+        role="status"
+        aria-live="polite"
+        className={status ? "text-ink-70 mt-4 text-base" : "sr-only"}
+      >
         {status}
       </div>
 
       {geoError ? (
-        <p className="mt-2 text-sm" role="alert">
+        <p className="text-alert mt-2 text-base font-bold" role="alert">
           {geoErrorMessage(geoError)}
         </p>
       ) : null}
@@ -244,15 +244,15 @@ export function HomeParkList({
         // copy, regardless of any override prop.
         parks.length === 0 ? (
           (emptyStateOverride ?? (
-            <p className="mt-4 text-sm">No parks available right now. Check back soon.</p>
+            <p className="mt-4">No parks available right now. Check back soon.</p>
           ))
         ) : (
-          <p className="mt-4 text-sm">
+          <p className="mt-4">
             No parks match &ldquo;{filter.trim()}&rdquo;. Try a different term, or clear the filter.
           </p>
         )
       ) : (
-        <ol ref={listRef} role="list" className="mt-2 border-y">
+        <ol ref={listRef} role="list" className="mt-3 grid scroll-mt-4 gap-2.5">
           {items.map((item) => (
             // Key on the stable park identity (href = /park/<slug>) so geo
             // re-sort reorders existing DOM nodes instead of unmounting and

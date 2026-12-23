@@ -375,9 +375,9 @@ export function SyncedMapList({ parks }: Props) {
   // untouched DB-empty branch).
   const emptyOverride =
     parks.length > 0 && visibleParks.length === 0 ? (
-      <div className="mt-4 text-sm">
+      <div className="mt-4">
         <p>No skateparks in this area. Pan or zoom out to see more.</p>
-        <SeeAllParksButton onClick={handleSeeAll} className="mt-2 underline" />
+        <SeeAllParksButton onClick={handleSeeAll} className="btn btn-outline mt-4" />
       </div>
     ) : undefined;
 
@@ -395,7 +395,7 @@ export function SyncedMapList({ parks }: Props) {
         }`}
       >
         {showSeeAllChip ? (
-          <SeeAllParksButton onClick={handleSeeAll} className="mx-4 mt-2 text-xs underline" />
+          <SeeAllParksButton onClick={handleSeeAll} className="btn btn-outline mx-4 mt-4 lg:mx-6" />
         ) : null}
         <HomeParkList
           parks={visibleParks}
@@ -430,7 +430,7 @@ export function SyncedMapList({ parks }: Props) {
             type="button"
             onClick={handleCloseMobileMap}
             aria-label="Close map"
-            className="absolute top-3 right-3 z-[2001] flex h-10 w-10 items-center justify-center rounded-full border bg-white text-lg font-bold shadow lg:hidden"
+            className="absolute top-3 right-3 z-[2001] flex size-12 items-center justify-center rounded-full bg-white text-2xl leading-none font-bold shadow-lg lg:hidden"
           >
             ×
           </button>
@@ -440,7 +440,7 @@ export function SyncedMapList({ parks }: Props) {
         <button
           type="button"
           onClick={handleOpenMobileMap}
-          className="fixed bottom-6 left-1/2 z-[1000] -translate-x-1/2 rounded-full border bg-black px-5 py-3 text-sm font-medium text-white shadow-lg lg:hidden"
+          className="btn btn-ink fixed bottom-6 left-1/2 z-[1000] -translate-x-1/2 px-8 shadow-lg lg:hidden"
         >
           Map
         </button>

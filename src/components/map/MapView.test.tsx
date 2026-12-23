@@ -149,11 +149,8 @@ vi.mock("leaflet", () => ({ default: L }));
 // import doesn't try to resolve actual CSS.
 vi.mock("leaflet/dist/leaflet.css", () => ({}));
 // Image imports under Next return StaticImageData { src: string, ... }.
-vi.mock("leaflet/dist/images/marker-icon.png", () => ({
-  default: { src: "/mock-icon.png", width: 25, height: 41 },
-}));
-vi.mock("leaflet/dist/images/marker-icon-2x.png", () => ({
-  default: { src: "/mock-icon-2x.png", width: 50, height: 82 },
+vi.mock("./park-pin.svg", () => ({
+  default: { src: "/mock-pin.svg", width: 25, height: 41 },
 }));
 vi.mock("leaflet/dist/images/marker-shadow.png", () => ({
   default: { src: "/mock-shadow.png", width: 41, height: 41 },
@@ -455,8 +452,8 @@ describe("MapView — Leaflet init flow", () => {
     expect(calls.length).toBeGreaterThan(0);
     const merged = calls[calls.length - 1]?.[0];
     expect(merged).toMatchObject({
-      iconUrl: "/mock-icon.png",
-      iconRetinaUrl: "/mock-icon-2x.png",
+      iconUrl: "/mock-pin.svg",
+      iconRetinaUrl: "/mock-pin.svg",
       shadowUrl: "/mock-shadow.png",
     });
   });

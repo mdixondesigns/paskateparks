@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { ResponsiveImage } from "./ResponsiveImage";
+import { placeholderArt } from "@/lib/placeholder-art";
 
 export interface NearbyCardItem {
   /**
@@ -33,6 +34,8 @@ export interface NearbyCardItem {
 
 interface Props {
   item: NearbyCardItem;
+  /** Which drawing stands in for a missing photo. Default "park". */
+  placeholder?: "park" | "shop";
 }
 
 // Shared card row used by:
@@ -41,7 +44,7 @@ interface Props {
 //
 // Renders thumbnail (when present) + name + location + optional distance pill.
 // Distance rounded to 1 decimal (consistent with WP audit "0.1 miles away" pattern).
-export function NearbyCard({ item }: Props) {
+export function NearbyCard({ item, placeholder = "park" }: Props) {
   const location = [item.city, item.state].filter(Boolean).join(", ");
   const inner = (
     <>
@@ -49,23 +52,26 @@ export function NearbyCard({ item }: Props) {
         <ResponsiveImage
           storagePath={item.thumbStoragePath}
           alt={`${item.name} thumbnail`}
-          sizes="64px"
-          width={64}
-          height={64}
-          className="block h-16 w-16 shrink-0 object-cover"
+          sizes="72px"
+          width={72}
+          height={72}
+          className="rounded-thumb bg-paper-alt block size-18 shrink-0 object-cover"
           loading={item.priority ? "eager" : "lazy"}
           fetchPriority={item.priority ? "high" : undefined}
         />
       ) : (
-        <div className="h-16 w-16 shrink-0 bg-gray-100" aria-hidden="true" />
+        <div
+          className={`${placeholderArt(item.name)} ${placeholder === "shop" ? "art-shop" : ""} rounded-thumb size-18 shrink-0`}
+          aria-hidden="true"
+        />
       )}
-      <div className="flex-1">
-        <p className="font-semibold">{item.name}</p>
-        {location ? <p className="text-sm">{location}</p> : null}
+      <div className="min-w-0 flex-1">
+        <p className="font-display text-lg leading-snug font-bold">{item.name}</p>
+        {location ? <p className="text-ink-70 text-base">{location}</p> : null}
       </div>
       {item.distanceMiles !== undefined ? (
         <p
-          className="text-sm tabular-nums"
+          className="bg-paper-alt shrink-0 rounded-full px-3 py-1 text-sm font-bold tabular-nums"
           aria-label={`${item.distanceMiles.toFixed(1)} miles away`}
         >
           {`${item.distanceMiles.toFixed(1)} mi`}
@@ -76,15 +82,15 @@ export function NearbyCard({ item }: Props) {
 
   return (
     <li
-      className="border-t first:border-t-0"
+      className="row-card"
       {...(item.id !== undefined ? { "data-park-id": String(item.id) } : {})}
     >
       {item.href ? (
-        <Link href={item.href} className="flex items-center gap-3 px-3 py-3">
+        <Link href={item.href} className="flex items-center gap-4 p-2.5 pr-4">
           {inner}
         </Link>
       ) : (
-        <div className="flex items-center gap-3 px-3 py-3">{inner}</div>
+        <div className="flex items-center gap-4 p-2.5 pr-4">{inner}</div>
       )}
     </li>
   );

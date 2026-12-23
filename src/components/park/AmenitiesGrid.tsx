@@ -24,8 +24,8 @@ export function AmenitiesGrid({ amenities }: Props) {
   const sorted = [...amenities].sort((a, b) => ORDER.indexOf(a.type) - ORDER.indexOf(b.type));
 
   return (
-    <section aria-labelledby="amenities-heading" className="px-4 py-4">
-      <h2 id="amenities-heading" className="text-xs font-bold tracking-wider uppercase">
+    <section aria-labelledby="amenities-heading" className="card mx-4 my-4">
+      <h2 id="amenities-heading" className="section-title">
         Amenities
       </h2>
       <ul role="list" className="mt-2">

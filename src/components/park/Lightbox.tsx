@@ -112,7 +112,7 @@ export function Lightbox({ open, parkName, photos, index, onIndexChange, onClose
       onClick={handleBackdropClick}
       onKeyDown={handleKeyDown}
       aria-label={`${parkName} photo viewer`}
-      className="m-0 h-full max-h-full w-full max-w-full bg-black/95 p-0 text-white backdrop:bg-black/80"
+      className="on-dark bg-ink-deep text-cream backdrop:bg-ink-deep m-0 h-full max-h-full w-full max-w-full p-0"
     >
       {/* Neighbor preload — fetched while the user looks at the current image
           so swipe/keyboard nav feels instant. Only renders when open AND >1 photo. */}
@@ -132,7 +132,7 @@ export function Lightbox({ open, parkName, photos, index, onIndexChange, onClose
             type="button"
             onClick={onClose}
             aria-label="Close photo viewer"
-            className="px-2 py-1 text-2xl leading-none hover:opacity-80 focus:ring-2 focus:ring-white focus:outline-none"
+            className="flex size-11 items-center justify-center rounded-full text-2xl leading-none hover:bg-white/10"
           >
             ×
           </button>
@@ -148,7 +148,7 @@ export function Lightbox({ open, parkName, photos, index, onIndexChange, onClose
               type="button"
               onClick={goPrev}
               aria-label="Previous photo"
-              className="absolute top-1/2 left-2 -translate-y-1/2 rounded-full bg-black/40 px-3 py-2 text-xl hover:bg-black/60 focus:ring-2 focus:ring-white focus:outline-none"
+              className="bg-ink/80 hover:bg-ink absolute top-1/2 left-2 z-10 flex size-12 -translate-y-1/2 items-center justify-center rounded-full text-2xl leading-none"
             >
               ‹
             </button>
@@ -168,7 +168,7 @@ export function Lightbox({ open, parkName, photos, index, onIndexChange, onClose
               type="button"
               onClick={goNext}
               aria-label="Next photo"
-              className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full bg-black/40 px-3 py-2 text-xl hover:bg-black/60 focus:ring-2 focus:ring-white focus:outline-none"
+              className="bg-ink/80 hover:bg-ink absolute top-1/2 right-2 z-10 flex size-12 -translate-y-1/2 items-center justify-center rounded-full text-2xl leading-none"
             >
               ›
             </button>
@@ -178,9 +178,7 @@ export function Lightbox({ open, parkName, photos, index, onIndexChange, onClose
         {current.caption || current.credit ? (
           <div className="px-4 py-3 text-sm">
             {current.caption ? <p>{current.caption}</p> : null}
-            {current.credit ? (
-              <p className="mt-1 text-xs italic opacity-80">{current.credit}</p>
-            ) : null}
+            {current.credit ? <p className="text-cream-dimmer mt-1">{current.credit}</p> : null}
           </div>
         ) : null}
       </div>

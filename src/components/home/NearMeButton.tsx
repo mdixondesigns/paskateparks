@@ -78,7 +78,7 @@ export function NearMeButton({ onLocation, onError }: NearMeButtonProps) {
       onClick={geo.request}
       disabled={geo.disabled}
       aria-busy={geo.status === "pending"}
-      className="rounded border px-4 py-2 text-sm font-medium disabled:opacity-60"
+      className="btn btn-primary"
     >
       {LABELS[geo.status]}
     </button>

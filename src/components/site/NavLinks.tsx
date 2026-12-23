@@ -99,7 +99,7 @@ export function NavLinks() {
   const user = useSessionUser(pathname);
 
   return (
-    <ul role="list" className="flex items-center gap-4 text-sm">
+    <ul role="list" className="flex items-center gap-2 text-base">
       {LINKS.map(({ href, label }) => {
         const active = isActive(pathname, href);
         return (
@@ -107,7 +107,7 @@ export function NavLinks() {
             <Link
               href={href}
               aria-current={active ? "page" : undefined}
-              className="hover:underline focus:underline aria-[current=page]:font-semibold aria-[current=page]:underline"
+              className="hover:bg-paper-alt aria-[current=page]:bg-ink aria-[current=page]:text-cream flex min-h-11 items-center rounded-full px-4 font-bold"
             >
               {label}
             </Link>
@@ -127,7 +127,7 @@ export function NavLinks() {
           <Link
             href="/account"
             aria-label={`Account — signed in as ${user.displayName}`}
-            className="rounded-full focus:outline-2 focus:outline-offset-2"
+            className="rounded-full"
           >
             <InitialsAvatar userId={user.id} displayName={user.displayName} />
           </Link>
@@ -135,7 +135,7 @@ export function NavLinks() {
           <Link
             href="/login"
             aria-current={isActive(pathname, "/login") ? "page" : undefined}
-            className="hover:underline focus:underline aria-[current=page]:font-semibold aria-[current=page]:underline"
+            className="hover:bg-paper-alt aria-[current=page]:bg-ink aria-[current=page]:text-cream flex min-h-11 items-center rounded-full px-4 font-bold"
           >
             Sign in
           </Link>

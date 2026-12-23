@@ -112,7 +112,7 @@ export function ModalShell({ parkName, notFound = false, children }: Props) {
       onClose={onDialogClose}
       onClick={onDialogClick}
       aria-labelledby="park-name"
-      className="park-modal w-full max-w-2xl rounded-lg bg-white p-0 backdrop:bg-black/50"
+      className="park-modal rounded-card bg-paper text-ink backdrop:bg-ink-deep/60 w-full max-w-2xl p-0"
     >
       {/* Inner wrapper stops backdrop clicks from bubbling to the dialog. */}
       <div className="park-modal__content" onClick={(e) => e.stopPropagation()}>
@@ -123,7 +123,7 @@ export function ModalShell({ parkName, notFound = false, children }: Props) {
           type="button"
           onClick={close}
           aria-label="Close"
-          className="park-modal__close-x absolute top-3 right-3 z-10 hidden h-9 w-9 items-center justify-center rounded-full bg-white text-2xl leading-none shadow lg:flex"
+          className="park-modal__close-x absolute top-3 right-3 z-10 hidden size-11 items-center justify-center rounded-full bg-white text-2xl leading-none shadow-lg lg:flex"
         >
           ×
         </button>
@@ -131,7 +131,7 @@ export function ModalShell({ parkName, notFound = false, children }: Props) {
           type="button"
           onClick={close}
           aria-label="Back"
-          className="park-modal__back absolute top-3 left-3 z-10 flex h-9 items-center gap-1 rounded-full bg-white px-3 text-sm font-medium shadow lg:hidden"
+          className="park-modal__back absolute top-3 left-3 z-10 flex min-h-11 items-center gap-1 rounded-full bg-white px-4 text-base font-bold shadow-lg lg:hidden"
         >
           <span aria-hidden="true">‹</span>
           Back
@@ -142,13 +142,9 @@ export function ModalShell({ parkName, notFound = false, children }: Props) {
             <span id="park-name" className="sr-only">
               {parkName}
             </span>
-            <h2 className="text-xl font-semibold">Park not found</h2>
-            <p className="mt-2 text-sm text-gray-700">That park isn&rsquo;t in our directory.</p>
-            <button
-              type="button"
-              onClick={close}
-              className="mt-4 rounded bg-black px-4 py-2 text-sm text-white"
-            >
+            <h2 className="section-title">Park not found</h2>
+            <p className="text-ink-70 mt-2">That park isn&rsquo;t in our directory.</p>
+            <button type="button" onClick={close} className="btn btn-ink mt-4">
               Close
             </button>
           </div>

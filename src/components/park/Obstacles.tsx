@@ -16,12 +16,12 @@ export function Obstacles({ obstacles }: Props) {
 
   return (
     <section aria-labelledby="obstacles-heading" className="px-4 py-4">
-      <h2 id="obstacles-heading" className="text-xs font-bold tracking-wider uppercase">
+      <h2 id="obstacles-heading" className="section-title">
         Obstacles
       </h2>
-      <ul role="list" className="mt-2 flex flex-wrap gap-2">
+      <ul role="list" className="mt-3 flex flex-wrap gap-2">
         {sorted.map((o) => (
-          <li key={o} className="rounded-full border px-3 py-1 text-sm">
+          <li key={o} className="chip">
             {obstacleLabel[o]}
           </li>
         ))}

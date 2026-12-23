@@ -21,7 +21,7 @@ export function Breadcrumb({ trail, hideCurrent = false }: Props) {
   return (
     <>
       <JsonLd data={breadcrumbJsonLd(trail)} />
-      <nav aria-label="Breadcrumb" className="text-sm">
+      <nav aria-label="Breadcrumb" className="text-ink-70 text-base">
         {visible.map((entry, i) => {
           const isLast = i === lastIndex;
           const isCurrentPage = !hideCurrent && isLast;
@@ -30,7 +30,7 @@ export function Breadcrumb({ trail, hideCurrent = false }: Props) {
               {isCurrentPage ? (
                 <span aria-current="page">{entry.name}</span>
               ) : (
-                <Link href={entry.url} className="underline">
+                <Link href={entry.url} className="inline-block py-1 underline underline-offset-3">
                   {entry.name}
                 </Link>
               )}

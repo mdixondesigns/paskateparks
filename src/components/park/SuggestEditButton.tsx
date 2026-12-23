@@ -45,7 +45,7 @@ export function SuggestEditButton({ parkId, parkSlug, parkName }: Props) {
         aria-expanded={open}
         aria-label={`Suggest an edit to ${parkName}`}
         data-park-slug={parkSlug}
-        className="block w-full rounded border px-4 py-3 text-left hover:bg-gray-50"
+        className="bg-ink text-cream hover:bg-ink-deep rounded-card font-display block w-full px-6 py-6 text-left text-xl leading-snug font-bold"
       >
         Know this park? Suggest an edit →
       </button>

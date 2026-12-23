@@ -11,22 +11,35 @@ export function Footer() {
   const pathname = usePathname();
   if (pathname === "/") return null;
   return (
-    <footer className="mt-12 border-t px-4 py-6 text-sm">
-      <nav aria-label="Footer">
-        <ul role="list" className="flex flex-wrap gap-4">
-          <li>
-            <a href="/about" className="underline">
-              About
-            </a>
-          </li>
-          <li>
-            <a href="/privacy" className="underline">
-              Privacy
-            </a>
-          </li>
-        </ul>
-      </nav>
-      <p className="mt-3">© {new Date().getFullYear()} Pennsylvania Skateparks</p>
+    <footer className="mt-auto shrink-0 pt-12">
+      <div className="pattern-dark on-dark bg-ink-deep">
+        <div className="ply ply-b" aria-hidden="true" />
+        <div className="mx-auto max-w-2xl px-4 py-8">
+          <nav aria-label="Footer">
+            <ul role="list" className="flex flex-wrap gap-x-6">
+              <li>
+                <a
+                  href="/about"
+                  className="hover:text-yellow inline-flex min-h-11 items-center font-bold"
+                >
+                  About
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/privacy"
+                  className="hover:text-yellow inline-flex min-h-11 items-center font-bold"
+                >
+                  Privacy
+                </a>
+              </li>
+            </ul>
+          </nav>
+          <p className="text-cream-dimmer mt-3 text-base">
+            © {new Date().getFullYear()} Pennsylvania Skateparks
+          </p>
+        </div>
+      </div>
     </footer>
   );
 }

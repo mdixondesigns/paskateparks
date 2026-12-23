@@ -6,10 +6,10 @@ import Link from "next/link";
 // (no about link by user request).
 export function HomeFooter() {
   return (
-    <footer className="border-t px-4 py-6 text-xs text-neutral-600">
+    <footer className="text-ink-70 px-4 pt-4 pb-28 text-base lg:pb-8">
       <p>
         © {new Date().getFullYear()} Pennsylvania Skateparks ·{" "}
-        <Link href="/privacy" className="underline">
+        <Link href="/privacy" className="link">
           Privacy
         </Link>
       </p>

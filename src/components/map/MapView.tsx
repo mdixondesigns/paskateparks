@@ -46,8 +46,6 @@ import { useEffect, useRef } from "react";
 // on the Turbopack-returned string yields undefined and ships markers with
 // src="undefined" (the broken-image bug surfaced post-CARTO swap when the
 // marker glyphs became visible against the lighter Positron base).
-import iconRetinaUrl from "leaflet/dist/images/marker-icon-2x.png";
-import iconUrl from "leaflet/dist/images/marker-icon.png";
 import shadowUrl from "leaflet/dist/images/marker-shadow.png";
 
 import { buildPhotoUrl } from "@/components/park/ResponsiveImage";
@@ -56,14 +54,17 @@ import { buildPhotoUrl } from "@/components/park/ResponsiveImage";
 import type { MapParkRow } from "@/lib/park-query";
 
 import { buildPopupNode } from "./MapPopupContent";
+// Brand pin for parks without a photo. Same 25x41 geometry as Leaflet's default
+// marker, so its size and anchor options still apply.
+import pinUrl from "./park-pin.svg";
 
 export function resolveAssetUrl(asset: unknown): string {
   return typeof asset === "string" ? asset : (asset as { src: string }).src;
 }
 
 L.Icon.Default.mergeOptions({
-  iconUrl: resolveAssetUrl(iconUrl),
-  iconRetinaUrl: resolveAssetUrl(iconRetinaUrl),
+  iconUrl: resolveAssetUrl(pinUrl),
+  iconRetinaUrl: resolveAssetUrl(pinUrl),
   shadowUrl: resolveAssetUrl(shadowUrl),
 });
 

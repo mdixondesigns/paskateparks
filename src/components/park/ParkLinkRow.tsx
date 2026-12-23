@@ -23,17 +23,17 @@ export function ParkLinkRow({ link }: Props) {
     displayLabel === platformLabel ? platformLabel : `${platformLabel}: ${displayLabel}`;
 
   return (
-    <li className="border-t first:border-t-0">
+    <li className="row-card">
       <a
         href={link.url}
         rel="noopener noreferrer"
         target="_blank"
         aria-label={ariaLabel}
-        className="flex items-center gap-3 px-3 py-3"
+        className="flex min-h-14 items-center gap-3 px-5 py-3"
       >
         <LinkIcon type={link.type} className="size-5 shrink-0" />
-        <span className="font-semibold">{displayLabel}</span>
-        <span aria-hidden="true" className="ml-auto text-sm">
+        <span className="min-w-0 font-bold break-words">{displayLabel}</span>
+        <span aria-hidden="true" className="text-ink-50 ml-auto">
           ↗
         </span>
       </a>

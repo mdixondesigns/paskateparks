@@ -101,13 +101,13 @@ export default async function CountyArchivePage({ params }: PageProps) {
       <JsonLd data={itemList} />
       <Breadcrumb trail={breadcrumbTrail} />
 
-      <h1 className="mt-4 text-2xl font-bold">Skateparks in {county.displayName} County, PA</h1>
+      <h1 className="page-title mt-4">Skateparks in {county.displayName} County, PA</h1>
 
-      <p className="mt-2 text-sm">
+      <p className="text-ink-70 mt-3">
         {count} {noun} in {county.displayName} County, Pennsylvania, sorted alphabetically.
       </p>
 
-      <ul role="list" className="mt-4 border-y">
+      <ul role="list" className="mt-6 grid gap-3">
         {items.map((item) => (
           <NearbyCard key={item.href ?? item.name} item={item} />
         ))}

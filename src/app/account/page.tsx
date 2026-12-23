@@ -84,8 +84,8 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
       <div className="mb-6 flex items-center gap-4">
         <InitialsAvatar userId={userId} displayName={displayName} size={56} />
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight">{displayName}</h1>
-          <p className="text-sm text-neutral-600">Your account</p>
+          <h1 className="page-title">{displayName}</h1>
+          <p className="text-ink-70 text-sm">Your account</p>
         </div>
       </div>
 
@@ -127,22 +127,16 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
             maxLength={50}
             defaultValue={displayName}
             autoComplete="nickname"
-            className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-base focus:outline-2 focus:outline-offset-1"
+            className="field"
           />
         </div>
-        <button
-          type="submit"
-          className="w-full cursor-pointer rounded-lg bg-black px-4 py-2.5 font-bold text-white hover:bg-neutral-800"
-        >
+        <button type="submit" className="btn btn-primary w-full">
           Save
         </button>
       </form>
 
-      <form action={signOutAction} className="mt-8 border-t border-neutral-200 pt-6">
-        <button
-          type="submit"
-          className="w-full cursor-pointer rounded-lg border border-neutral-300 px-4 py-2.5 font-semibold hover:bg-neutral-50"
-        >
+      <form action={signOutAction} className="border-rule mt-8 border-t pt-6">
+        <button type="submit" className="btn btn-outline w-full">
           Sign out
         </button>
       </form>

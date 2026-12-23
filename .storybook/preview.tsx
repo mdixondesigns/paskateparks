@@ -1,8 +1,17 @@
 import "../src/app/globals.css";
 
+import { fontVariables } from "../src/app/fonts";
+
 import type { Preview } from "@storybook/nextjs-vite";
 
 const preview: Preview = {
+  decorators: [
+    (Story) => (
+      <div className={fontVariables}>
+        <Story />
+      </div>
+    ),
+  ],
   tags: ["autodocs"],
   parameters: {
     controls: {
@@ -26,14 +35,14 @@ const preview: Preview = {
       appDirectory: true,
       navigation: { pathname: "/park/fdr-skatepark" },
     },
-    // Every park component renders inside the cream body per VISUAL-DESIGN.md
+    // Every park component renders inside the paper body per VISUAL-DESIGN.md
     // §3 — match that here instead of Storybook's default white canvas so
     // colors/contrast read the way they will on the real site.
     backgrounds: {
-      default: "cream",
+      default: "paper",
       values: [
-        { name: "cream", value: "#FAF6EC" },
-        { name: "ink", value: "#1A1612" },
+        { name: "paper", value: "#FAFAF8" },
+        { name: "ink", value: "#2E2A28" },
         { name: "white", value: "#FFFFFF" },
       ],
     },

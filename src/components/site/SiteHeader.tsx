@@ -4,15 +4,19 @@ import { NavLinks } from "./NavLinks";
 
 export function SiteHeader() {
   return (
-    <header className="border-b border-neutral-200 bg-white">
-      <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3 sm:px-6 sm:py-4">
-        <Link href="/" className="text-base font-semibold tracking-tight sm:text-lg">
+    <header className="bg-paper shrink-0">
+      <div className="flex items-center justify-between px-4 py-2 lg:px-6">
+        <Link
+          href="/"
+          className="font-display flex min-h-12 items-center rounded-lg text-2xl font-extrabold tracking-tight"
+        >
           PA Skateparks
         </Link>
         <nav aria-label="Primary">
           <NavLinks />
         </nav>
       </div>
+      <div className="ply h-2" aria-hidden="true" />
     </header>
   );
 }

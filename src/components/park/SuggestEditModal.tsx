@@ -107,27 +107,27 @@ export function SuggestEditModal({ parkId, parkName, onClose }: Props) {
     <div
       role="presentation"
       onClick={onBackdropClick}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+      className="bg-ink-deep/60 fixed inset-0 z-50 flex items-center justify-center p-4"
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="suggest-modal-title"
-        className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl"
+        className="rounded-card max-h-full w-full max-w-md overflow-y-auto bg-white p-6 shadow-xl"
       >
         {state === "success" ? (
           <div className="text-center">
-            <h2 id="suggest-modal-title" className="mb-2 text-xl font-semibold">
+            <h2 id="suggest-modal-title" className="mb-2 text-2xl">
               Thanks!
             </h2>
-            <p className="text-sm text-gray-700">
+            <p className="text-ink-70">
               We&rsquo;ll review your suggestion. This window will close in a moment.
             </p>
           </div>
         ) : (
           <form onSubmit={handleSubmit} noValidate>
             <header className="mb-4 flex items-start justify-between">
-              <h2 id="suggest-modal-title" className="text-xl font-semibold">
+              <h2 id="suggest-modal-title" className="text-2xl">
                 Suggest an edit
               </h2>
               <button
@@ -135,13 +135,13 @@ export function SuggestEditModal({ parkId, parkName, onClose }: Props) {
                 onClick={onClose}
                 disabled={state === "submitting"}
                 aria-label="Close"
-                className="text-2xl leading-none text-gray-500 hover:text-gray-900 disabled:opacity-50"
+                className="hover:bg-paper-alt -mt-2 -mr-2 flex size-11 items-center justify-center rounded-full text-2xl leading-none disabled:opacity-50"
               >
                 ×
               </button>
             </header>
 
-            <p className="mb-4 text-sm text-gray-600">
+            <p className="text-ink-70 mb-4">
               What should we know about <strong>{parkName}</strong>?
             </p>
 
@@ -169,8 +169,8 @@ export function SuggestEditModal({ parkId, parkName, onClose }: Props) {
             </div>
 
             <div className="mb-3">
-              <label htmlFor="suggest-description" className="mb-1 block text-sm font-medium">
-                What should change? <span className="text-red-600">*</span>
+              <label htmlFor="suggest-description" className="mb-1 block text-base font-bold">
+                What should change? <span className="text-alert">*</span>
               </label>
               <textarea
                 id="suggest-description"
@@ -179,29 +179,29 @@ export function SuggestEditModal({ parkId, parkName, onClose }: Props) {
                 maxLength={2000}
                 rows={4}
                 ref={firstFieldRef as unknown as React.RefObject<HTMLTextAreaElement>}
-                className="w-full rounded border border-gray-400 px-3 py-2 text-sm"
+                className="field"
                 placeholder="e.g. The bathroom is permanent (was Porta), or there's a new pool bowl on the east side."
               />
             </div>
 
             <div className="mb-3">
-              <label htmlFor="suggest-reason" className="mb-1 block text-sm font-medium">
-                How do you know? <span className="text-gray-500">(optional)</span>
+              <label htmlFor="suggest-reason" className="mb-1 block text-base font-bold">
+                How do you know? <span className="text-ink-50 font-normal">(optional)</span>
               </label>
               <input
                 id="suggest-reason"
                 name="reason"
                 type="text"
                 maxLength={2000}
-                className="w-full rounded border border-gray-400 px-3 py-2 text-sm"
+                className="field"
                 placeholder="e.g. I skate here every week."
               />
             </div>
 
             <div className="mb-3 grid grid-cols-2 gap-3">
               <div>
-                <label htmlFor="suggest-name" className="mb-1 block text-sm font-medium">
-                  Name <span className="text-gray-500">(optional)</span>
+                <label htmlFor="suggest-name" className="mb-1 block text-base font-bold">
+                  Name <span className="text-ink-50 font-normal">(optional)</span>
                 </label>
                 <input
                   id="suggest-name"
@@ -209,12 +209,12 @@ export function SuggestEditModal({ parkId, parkName, onClose }: Props) {
                   type="text"
                   maxLength={200}
                   autoComplete="name"
-                  className="w-full rounded border border-gray-400 px-3 py-2 text-sm"
+                  className="field"
                 />
               </div>
               <div>
-                <label htmlFor="suggest-email" className="mb-1 block text-sm font-medium">
-                  Email <span className="text-gray-500">(optional)</span>
+                <label htmlFor="suggest-email" className="mb-1 block text-base font-bold">
+                  Email <span className="text-ink-50 font-normal">(optional)</span>
                 </label>
                 <input
                   id="suggest-email"
@@ -222,7 +222,7 @@ export function SuggestEditModal({ parkId, parkName, onClose }: Props) {
                   type="email"
                   maxLength={320}
                   autoComplete="email"
-                  className="w-full rounded border border-gray-400 px-3 py-2 text-sm"
+                  className="field"
                 />
               </div>
             </div>
@@ -230,7 +230,7 @@ export function SuggestEditModal({ parkId, parkName, onClose }: Props) {
             {errorMessage ? (
               <p
                 role="alert"
-                className="mb-3 rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800"
+                className="rounded-thumb bg-alert mb-3 px-4 py-3 text-base text-white"
               >
                 {errorMessage}
               </p>
@@ -239,7 +239,7 @@ export function SuggestEditModal({ parkId, parkName, onClose }: Props) {
             <button
               type="submit"
               disabled={state === "submitting"}
-              className="w-full rounded bg-black px-4 py-2 text-white hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-50"
+              className="btn btn-primary w-full disabled:cursor-not-allowed"
             >
               {state === "submitting" ? "Sending…" : "Send suggestion"}
             </button>
