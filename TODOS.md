@@ -4,9 +4,33 @@ Captured by /plan-eng-review on 2026-05-30. Items the eng review surfaced but ex
 
 **Updated after Supabase pivot** (STACK-PIVOT.md) — Airtable-specific items retired, two Supabase items added.
 
+**Checked against the code 2026-12-23.** Finished items are struck through below. The site relaunched in summer 2026, so "before launch" wording in older entries is historical. Park counts are from 2026-07-15 and were not rechecked against the live database.
+
 ---
 
-## P0 — launch blockers (target: this month)
+## Decisions needed
+
+Questions for Mike or Christine. When one is answered, write the answer and date here, then update the entry it points to.
+
+1. **Which community feature comes first?** Accounts exist, but the sign-in link is hidden because an account does nothing yet. Options: suggested edits with an approval queue, photo uploads, favorites, or a leaderboard. Background: [docs/handoffs/ceo-review-community.md](docs/handoffs/ceo-review-community.md).
+2. **Who fills in the stub parks, and which go first?** 111 of 159 parks had no description and no photos as of 2026-07-15. See P1 "Owner workflow for 111 stub parks".
+3. **Do we still want a "submit a new park" form?** The current site has no page for it. Also unknown: where submissions from the old WordPress form went. See P1 "/new-park/ form destination".
+4. **Who writes photo descriptions (alt text)?** About 1,500 migrated photos, roughly 12 hours by hand. The alternative is AI drafts that a person reviews. See P1 "Alt-text strategy for migrated photos".
+5. **Revive or drop the helmet and pads redesign?** On hold since 2026-07-13. See P0 "Consolidate the helmet and pads section".
+6. **Which filter buttons should the homepage have?** Pick 4 to 6. The suggested starting set is Lit, Bowl, Indoor, Free. See P1 "Homepage park-list filters".
+
+## Do next
+
+No product decision needed, in suggested order.
+
+1. **Nightly database backup.** No backup job exists in `.github/workflows/`. See the P2 entry, which should be treated as higher priority now that the site is live.
+2. **Put Wherehouse54 on the map.** Needs a confirmed address. Check first that it is still missing. See P2.
+3. **Search Console.** Confirm whether it is set up, then track rankings. See P1.
+4. **Custom intros for the 52 county and obstacle pages.** See P2.
+
+---
+
+## P0 — original launch list (July 2026)
 
 Added 2026-07-07 per owner — these must be resolved before launch. Listed as captured; not yet scoped into What/Why/Pros/Cons.
 
@@ -14,14 +38,14 @@ Added 2026-07-07 per owner — these must be resolved before launch. Listed as c
 
 - ~~**About page needs real content.**~~ — DONE 2026-07-15 (owner-authored copy + contact links live at `/about`).
 - **Consolidate the "helmet and pads" section on each park page.** — HELD 2026-07-13 after /plan-eng-review (not a launch blocker; leaving live site as-is). Proposal was: drop the structured `helmets`/`otherPadsRequired` columns + `helmets_policy` enum, move Park rules into a `<details>` accordion, and show a photo of the park's posted rules sign + free-text specifics. Outside voice killed it for launch: (1) there is **no admin park-editing UI and no owner→park/role model** (only `admin/lint` + `admin/login`; `profiles` = id/display_name/created_at), so `rulesSignPhotoPath` would ship **null for 100% of parks** — the sign photo can't be populated, which removes the entire rationale for dropping helmet data; (2) dropping the enum/columns is irreversible + needs a prod backfill script (a SQL migration can't call the TS `helmetsBackfillSentence()`), Drizzle snapshot regen, and ~9-file cleanup (`db-verify.ts` EXPECTED_ENUMS + count, `db-seed-fdr.ts`, `schema.test.ts`, `ParkProfile.test`/`Overview.test` inline fields, `migrate-wp/*`, `labels.ts`, fixtures, stories). **When revisited:** the reversible path is soft-deprecate (stop *rendering* helmets/pads, keep the data one release) + accordion, and it depends on first building an admin ingest path for the sign photo (ties into the deferred user/file-upload work, TODOS P1). Reverses DESIGN.md D16 — record the decision there if it proceeds.
-- **Proper icons for the social + support links on each park page.**
-- **`cursor: pointer` on all buttons.**
-- **Improve the gallery presentation per park.**
-- **Updated privacy policy with the correct contact email.**
+- ~~**Proper icons for the social + support links on each park page.**~~ — DONE 2026-07-13.
+- ~~**`cursor: pointer` on all buttons.**~~ — DONE 2026-07-13.
+- ~~**Improve the gallery presentation per park.**~~ — DONE 2026-07-13, collage layout.
+- ~~**Updated privacy policy with the correct contact email.**~~ — DONE 2026-07-13.
 
 ### Big
 
-- **Visitor accounts** — name + profile picture. **IN PROGRESS 2026-07-07:** v1 (email+password, display name, initials avatar) built per [docs/designs/user-accounts-v1.md](docs/designs/user-accounts-v1.md); profile-picture *upload* deliberately deferred (see P1 entry "Avatar file upload").
+- **Visitor accounts** — name + profile picture. **v1 BUILT, sign-in link hidden since 2026-07-15** until accounts have a purpose (Decision 1). v1 (email+password, display name, initials avatar) built per [docs/designs/user-accounts-v1.md](docs/designs/user-accounts-v1.md); profile-picture *upload* deliberately deferred (see P1 entry "Avatar file upload").
 - **Anonymous + registered users suggest park edits, with an incentive layer** — owner wants to focus on incentives specifically: a leaderboard for submissions, point values for different kinds of contributed info.
 - **Credit users who submit photos.**
 - **"Favorite" parks** — scope still open; explore what favoriting should actually do (saved list, just a toggle, feeds the leaderboard/incentive system above, tied to accounts).
@@ -49,7 +73,9 @@ Added 2026-07-07 per owner — these must be resolved before launch. Listed as c
 ### ~~Global header with logo, site title, and nav~~ — DONE (stale entry)
 **Resolved before 2026-07-07:** `src/components/site/SiteHeader.tsx` exists (wordmark + NavLinks), wired into layout.tsx with tests and a Storybook story. This entry had drifted stale — caught during the 2026-07-07 user-accounts eng review (same doc-drift pattern as the 99-stub-parks count). The user-accounts work added the Sign in / avatar item to NavLinks.
 
-### Park profile breadcrumbs (back to listing)
+### ~~Park profile breadcrumbs (back to listing)~~ — DONE
+**Checked 2026-12-23:** `src/app/park/[slug]/page.tsx` renders the shared `Breadcrumb` component.
+
 **What:** /park/<slug> pages have no clear way back to the directory. Reuse the existing breadcrumb component pattern from `src/app/county/[slug]/page.tsx:113` (`<nav aria-label="Breadcrumb">` + `breadcrumbJsonLd` for SEO).
 **Why:** Users land on a park profile (from search, social share, /map/ popup, or /county/<X>) and have no obvious "back to the directory" affordance besides the browser back button. Trust + IA gap; launch-blocking.
 **Pros:** Reuses existing breadcrumb infrastructure — code, schema.org JSON-LD, ARIA labelling all already exist. Likely <30 LOC delta.
@@ -73,13 +99,17 @@ Added 2026-07-07 per owner — these must be resolved before launch. Listed as c
 **Context:** Owner conversation needed before launch. Likely splits into a separate Airtable table from Suggestions (different shape: name of new park + nominator contact vs. correction to existing park).
 
 ### Owner workflow for 111 stub parks
+**Update 2026-12-23:** a workflow now exists: open a "Park content" issue and add the `ai-ready` label (see [docs/ai-workflow.md](docs/ai-workflow.md)). Deciding who does the writing is Decision 2. The in-app CMS described below is not built.
+
 **What:** Give the owner a workflow to author the stub parks. Without it, "filled in over time" stays vague forever.
 **Why:** This is the content debt you migrated, not a v2 thing. Without a workflow, stubs sit blank.
 **Pros:** Owner has a clear path forward post-launch. Visible progress.
 **Cons:** Owner-time intensive.
 **Context:** Verified against the prod DB 2026-07-15: **111 of 159 parks (70%) are stubs** (no description AND no photos); 48 parks are filled. (The old "99 stubs" figure was stale and low; the count grew, not shrank.) This entry originally proposed an Airtable "Stubs to author" view — superseded by the in-app CMS decided in the 2026-07-15 CEO review (Approach B). The CMS should surface a "stubs to author" filter (`description IS EMPTY OR no park_photos rows`), sorted by name, with a % complete indicator.
 
-### Redirect-table maintenance for /park/<slug>/ → /park/<slug>
+### ~~Redirect-table maintenance for /park/<slug>/ → /park/<slug>~~ — DONE
+**Checked 2026-12-23:** `next.config.ts` uses one `/park/:slug/` pattern rule, so new parks are covered with no list to maintain.
+
 **What:** Decide and implement how `next.config.ts`'s `redirects()` block stays in sync as new parks are authored. Options: (a) hardcoded list updated by hand, (b) build-time script `scripts/generate-redirects.ts` reads the `parks` table and emits a generated JSON that `next.config.ts` imports. Recommend (b) for zero-friction stub authoring.
 **Why:** A2 (2026-06-03 plan-eng-review) chose Next.js default no-trailing-slash URLs. WP serves `/park/<slug>/`. Without a 301 redirect for every park slug, every WP-indexed park URL becomes a "new" URL to Google and SEO equity resets. Critical for the 48 currently-filled parks; equally critical for the 111 stubs as they're authored.
 **Pros:** Auto-generation means stub parks get redirects without owner intervention. SEO equity preserved across the full directory lifecycle.
@@ -104,6 +134,8 @@ Added 2026-07-07 per owner — these must be resolved before launch. Listed as c
 **Depends on:** Owner triage of which chips ship.
 
 ### Search Console + measurement plan
+**Update 2026-12-23:** the analytics half is done (GA4 restored 2026-12-12, PR #15). Search Console status is unknown.
+
 **What:** Add to launch checklist: verify domain in Search Console, baseline rankings for primary queries ('PA skateparks', '[city] skatepark', '[county] skateparks PA'), set weekly tracking, plus GA4/Plausible analytics setup decision (per D16).
 **Why:** D6 list-first homepage is an SEO bet (per D19). Without measurement you can't tell if the bet paid off.
 **Pros:** Closes the loop on the success criterion 'rank in Google within 90 days.'
@@ -161,7 +193,9 @@ Added 2026-07-07 per owner — these must be resolved before launch. Listed as c
 **Context:** Phase 10 D3.2 (eng review, 2026-06-22). Effort: L (probably 2-3 days — extract the wrapper, parameterize the data source, migrate 2 routes, write archive-flavored e2e). The current SyncedMapList does enough state lifting that the boundary is mostly clean; the real work is data-source parameterization and the archive intro-copy block above the synced shell.
 **Depends on:** `/` synced layout shipping (this task block).
 
-### Park photo lightbox / thumbnail expansion
+### ~~Park photo lightbox / thumbnail expansion~~ — DONE
+**Checked 2026-12-23:** shipped as `src/components/park/Lightbox.tsx`.
+
 **What:** The horizontal photo strip on /park/<slug> (`src/components/park/PhotoStrip.tsx`) renders thumbnails but clicking one does nothing. Wire each thumbnail to open a modal/lightbox with the full-resolution version, keyboard-navigable (←/→ between photos, Esc to close), with caption + credit if present.
 **Why:** Without expansion, the thumbnails read as decoration rather than browseable content. Skateparks are a visual product — parents and skaters want to actually see the park before driving 40 minutes.
 **Pros:** Significant UX upgrade for the photo-heavy parks (FDR has the most-photographed park in PA per CMT-4A). Implementations are well-understood — many ready-made libraries.
@@ -169,7 +203,9 @@ Added 2026-07-07 per owner — these must be resolved before launch. Listed as c
 **Context:** Three options ranked by effort: (1) HTML5 `<dialog>` element + a small client component, ~50 LOC, zero deps, basic UX (no swipe between, no pinch-zoom). (2) `react-photo-album` or `yet-another-react-lightbox` — opinionated, ~30KB gz, full-featured. (3) Headless UI (`@headlessui/react Dialog`) + custom — middle ground. Given we ship Tailwind already and Headless UI is the canonical Tailwind partner, (3) is the natural fit. Caption + credit fields are already on `park_photos` per D29.
 **Depends on:** Nothing.
 
-### Homepage shows "Showing N parks" by default (not just after geolocation)
+### ~~Homepage shows "Showing N parks" by default (not just after geolocation)~~ — DONE
+**Checked 2026-12-23:** `HomeParkList.tsx` always shows a count.
+
 **What:** `src/components/home/HomeParkList.tsx:148-154` computes a status string that's only non-empty after the user grants geolocation ("Showing 45 parks nearest to you.") OR types in the filter input ("Showing 12 parks matching 'philly'."). With neither — the default page-load state — the status is `""`, so users get no count signal at all. Add an else branch: `\`Showing ${countLabel}.\`` (e.g., "Showing 150 parks.").
 **Why:** Friendly orientation — users see "Pennsylvania has 150 skateparks, here's all of them" before they decide to filter or sort. Currently the page just shows the list with no header context, which feels incomplete. Also reinforces the directory's scale (150+ parks is the value prop).
 **Pros:** ~3 LOC change at `HomeParkList.tsx:152` (replace the `""` fallback). No new components, no design questions.
@@ -247,6 +283,8 @@ Added 2026-07-07 per owner — these must be resolved before launch. Listed as c
 **Context:** Step-by-step in the project README. Pair-screen with the owner during launch prep to walk through it.
 
 ### Supabase RLS audit before launch
+**Checked 2026-12-23:** the audit test now exists (`e2e/rls-audit.spec.ts`), replacing the "still pending" note below. It only runs when `E2E_LOCAL_AUTH=1` is set. Remaining: run it on a schedule or in CI.
+
 **What:** Before flipping DNS, manually verify that the Supabase publishable key (`sb_publishable_*`) cannot read or write any table except INSERT into `suggestions`. Run a script that exercises every table from a fresh anon-role client and asserts the expected error.
 **Why:** RLS misconfiguration is the most common Supabase security incident. The defense-in-depth in E5 only works if it's actually configured.
 **Pros:** Prevents the class of bug where the whole site's user emails leak via the publishable key.
@@ -289,7 +327,9 @@ Added 2026-07-07 per owner — these must be resolved before launch. Listed as c
 **Priority:** P2.
 **Depends on:** Nothing — lower priority until URL-sharing usage is actually observed.
 
-### Homepage scaling breakpoint
+### ~~Homepage scaling breakpoint~~ — DONE
+**Checked 2026-12-23:** the warning is in `getAllParksForHomepage()` in `src/lib/park-query.ts`. Pagination is only needed if it fires.
+
 **What:** Add a build-time warning in `getAllParksForHomepage()` (src/lib/park-query.ts) when the parks count exceeds 200. At 48 the client-serialized list is ~7KB; at 500 it would be ~75KB and the client-side sort+filter model starts hurting cold-load perf. When the warn fires, switch to either pagination/virtualization or a server-routed sort (`?near=lat,lng` query string with server-side sort).
 **Why:** Owner clarification 2026-05-30: all 159 parks will have profile pages once the 111 stubs are authored (verified 2026-07-15). Without a tripwire, the homepage payload grows silently past the comfortable zone.
 **Pros:** Prevents silent perf regression. Trivial alert (~5 LOC), no implementation work yet.
