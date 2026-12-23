@@ -17,7 +17,14 @@
         "allows_roller_skates": true,
         "description": "<p>State College's first free public skatepark, open since May 2026 in High Point Park. One end is a street plaza with ledges, stairs, rails and banks. The other has ramps, quarter pipes and a volcano. The 20,000 square foot park is wheelchair accessible and made for all skill levels. Local pro skateboarder Jake Johnson helped design it, and New Line Skateparks built it.</p>"
       },
-      "obstacles": ["grind_box_ledge", "stair", "flat_rail", "bank_wedge", "quarter_pipe", "volcano"],
+      "obstacles": [
+        "grind_box_ledge",
+        "stair",
+        "flat_rail",
+        "bank_wedge",
+        "quarter_pipe",
+        "volcano"
+      ],
       "riding_surfaces": ["concrete"],
       "links": [
         {
