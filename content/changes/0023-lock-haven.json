@@ -11,9 +11,7 @@
       },
       "obstacles": ["pump_track"],
       "riding_surfaces": ["concrete", "asphalt"],
-      "amenities": [
-        { "type": "parking", "present": true, "notes": "Lot off E Park St" }
-      ],
+      "amenities": [{ "type": "parking", "present": true, "notes": "Lot off E Park St" }],
       "links": [
         {
           "type": "website",
