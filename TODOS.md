@@ -337,6 +337,15 @@ Added 2026-07-07 per owner — these must be resolved before launch. Listed as c
 **Context:** Surfaced by `/codex` outside voice during phase 6 plan-eng-review. The check sits in the same query function that already loads the data, so zero new code paths.
 **Depends on:** Owner workflow for 111 stub parks (P1 above) determines when this trips.
 
+### Future idea: interactive 3D models of parks
+**What:** Let visitors explore a park in 3D on its page. Film a slow loop of the park, turn the footage into a 3D model (photogrammetry or a Gaussian splat), and show it in a browser viewer such as three.js.
+**Why:** Could be a standout feature for the site. Later, skaters could film a "capture lap" of their own park.
+**First step:** Try one park and judge the quality, file size, and phone performance before planning more.
+**Context:** Raised by Christine 2026-12-23, who has existing captures of roughly 40 parks. Check what format they are in and whether they can be used. Random visitor photos rarely overlap enough to build a clean model, so video works better. Processing needs a strong graphics card or a hosted service.
+**Effort:** Unknown until the one-park test.
+**Priority:** Future idea, on hold.
+**Depends on:** Usable footage of one park.
+
 ---
 
 ## Deferred / out of scope (already captured by design doc)
