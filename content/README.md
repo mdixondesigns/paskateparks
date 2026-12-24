@@ -8,6 +8,9 @@ Lifecycle: **staging** (`pnpm content:apply <file>`, shown in the Vercel
 preview) → PR merged → **production** (the "Apply content to production"
 workflow runs on its own after the merge — merging the PR is the approval).
 
+For which facts to use when sources are missing or disagree, see
+[GUIDELINES.md](GUIDELINES.md).
+
 ## Commands
 
 | Command | What it does |

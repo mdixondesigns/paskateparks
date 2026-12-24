@@ -57,6 +57,13 @@ the data + hosting layer (Supabase + Drizzle + Vercel + Sharp).
 In QA mode (/qa, /design-review), flag any code that doesn't match
 [VISUAL-DESIGN.md](VISUAL-DESIGN.md).
 
+## Park content
+
+Before researching, changing or reviewing park info, read
+[content/GUIDELINES.md](content/GUIDELINES.md). It says which source wins and what
+to do when a fact is missing. The changeset format is in
+[content/README.md](content/README.md).
+
 ## Storybook
 
 `pnpm storybook` (port 6006) isolates components for visual tuning against
