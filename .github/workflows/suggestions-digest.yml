@@ -1,0 +1,49 @@
+# Weekly summary of visitor answers ("Do you know this park?") and edits.
+#
+# Opens one issue listing what people said about each park, for the owner to
+# approve. Quiet weeks open nothing. The repo is public, so the script prints
+# counts only: no names, emails or visitor-written text.
+#
+# Reads production in a read-only session. Uses the `content-production`
+# environment, whose credentials are only available on main.
+
+name: Suggestions digest
+
+on:
+  schedule:
+    # Thursdays 15:17 UTC = 11:17 EDT / 10:17 EST.
+    - cron: "17 15 * * 4"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: content-production
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build the summary
+        env:
+          DIRECT_URL: ${{ secrets.PROD_DIRECT_URL }}
+        run: pnpm --silent suggestions:digest > digest.md
+
+      - name: Open an issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ ! -s digest.md ]; then echo "Nothing new this week."; exit 0; fi
+          gh issue create --title "Visitor answers to review, week of $(date -u +%F)" --body-file digest.md

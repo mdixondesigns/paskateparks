@@ -78,6 +78,11 @@ export default function PrivacyPage() {
           provide them only if you&rsquo;d like us to be able to follow up.
         </p>
         <p className="mt-2">
+          Some park pages also ask quick questions, like whether the park has lights. You can answer
+          without giving your name. If you add a name or Instagram handle for credit, we may show it
+          on the site. Email us at the address below to have it removed.
+        </p>
+        <p className="mt-2">
           To reduce spam, when a suggestion is submitted we store a shortened version of your IP
           address (the last portion is discarded, so it cannot identify a specific device). We use
           suggestions to review and update park information.

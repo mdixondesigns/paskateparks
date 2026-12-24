@@ -4,6 +4,7 @@ import { Builders } from "./Builders";
 import { ConnectSection } from "./ConnectSection";
 import { HeroBlock } from "./HeroBlock";
 import { HoursStanzas } from "./HoursStanzas";
+import { KnowThisPark } from "./KnowThisPark";
 import { NearbyParks } from "./NearbyParks";
 import { NearbyShops } from "./NearbyShops";
 import { Obstacles } from "./Obstacles";
@@ -14,6 +15,8 @@ import { RidingSurface } from "./RidingSurface";
 import { StatusBanner } from "./StatusBanner";
 import { SuggestEditButton } from "./SuggestEditButton";
 import { SupportSection } from "./SupportSection";
+
+import { questionsForPark } from "@/lib/park-questions";
 
 import type { ParkWithRelations } from "@/lib/park-query";
 import type { NearbyCardItem } from "./NearbyCard";
@@ -28,7 +31,7 @@ interface Props {
 // Section order is canonical and matches the locked decisions D9–D28:
 //   1.  Hero
 //   2.  Status banner (conditional on D11)
-//   3.  Address
+//   3.  Address, then the "Do you know this park?" card while basics are missing
 //   4.  Hours
 //   5.  Overview (description + photo strip)
 //   6.  Park rules
@@ -56,6 +59,7 @@ export function ParkProfile({ park, nearbyParks, nearbyShops }: Props) {
       <HeroBlock park={park} />
       <StatusBanner status={park.status} reopenExpectedAt={park.reopenExpectedAt} />
       <AddressRow park={park} />
+      <KnowThisPark parkId={park.id} parkName={park.name} questions={questionsForPark(park)} />
       <HoursStanzas hours={park.hours} />
       <Overview park={park} />
       <ParkRules park={park} />

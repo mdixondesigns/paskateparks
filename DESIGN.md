@@ -305,7 +305,7 @@ Recognized Types:
 
 1. Hero (photo + city/state + name + EST year)
 2. **Status banner** (only when not Open)
-3. Address
+3. Address, then the "Do you know this park?" card (only while hours, amenities, surface or obstacles are missing)
 4. Hours
 5. Overview (description + horizontally-scrollable thumbnail strip)
 6. Park Rules (vehicles + pads + fee)

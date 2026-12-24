@@ -32,6 +32,7 @@
     "content:apply": "tsx scripts/content-apply.ts",
     "content:photo": "tsx scripts/content-photo.ts",
     "content:show": "tsx scripts/content-show.ts",
+    "suggestions:digest": "tsx scripts/suggestions-digest.ts",
     "setup:github": "tsx scripts/setup-github.ts",
     "db:studio": "drizzle-kit studio",
     "migrate-wp": "tsx scripts/migrate-wp.ts",
