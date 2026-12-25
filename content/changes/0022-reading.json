@@ -1,0 +1,35 @@
+{
+  "summary": "Reading Skatepark: add description, opening year, size, surface, obstacles and links",
+  "parks": [
+    {
+      "slug": "reading",
+      "fields": {
+        "park_type": "concrete_park",
+        "established_year": 2024,
+        "square_footage": 22000,
+        "helmets": null,
+        "fee": false,
+        "allows_bikes": true,
+        "allows_scooters": true,
+        "vehicle_rules_notes": "No motorized scooters. Wheelchairs are welcome.",
+        "description": "<p>Reading's big concrete skatepark sits at South 6th and Canal Streets, on the south side of the city. It opened in August 2024, is free to use, and covers 22,000 square feet, with bowls on one side and a street course on the other. Expect stairs, handrails, ledges, banks and quarter pipes.</p><p>Local skaters spent about ten years getting it built. The Reading Skatepark Association, led by Holistic Skate Shop owner JD Turner, worked with the city and with Grindline Skateparks, which designed and built it.</p><p>The city opened the park to skateboards, bikes, non-motorized scooters and wheelchairs, for all ages and skill levels. If you're bringing kids, a helmet and pads are a smart idea, and it's worth reading the posted rules together before you ride. The park has lights, and late in 2025 the city won a state grant for lighting and shade structures. Holistic Skate Shop is in nearby West Reading if you need a board or parts.</p>"
+      },
+      "obstacles": [
+        "pool_bowl",
+        "stair",
+        "handrail",
+        "grind_box_ledge",
+        "quarter_pipe",
+        "bank_wedge"
+      ],
+      "riding_surfaces": ["concrete"],
+      "links": [
+        {
+          "type": "other",
+          "url": "https://berksweekly.com/news/reading-celebrates-opening-of-new-skatepark-fulfilling-a-decade-long-dream/",
+          "label": "Berks Weekly: opening day story"
+        }
+      ]
+    }
+  ]
+}
