@@ -1,0 +1,162 @@
+{
+  "summary": "Second content batch: fill in 7 parks from official and local sources, including rule corrections at Nazareth, Newtown and South Park",
+  "parks": [
+    {
+      "slug": "highpoint",
+      "fields": {
+        "alias": "High Point Action Sports Park",
+        "city": "State College",
+        "park_type": "concrete_park",
+        "established_year": 2026,
+        "square_footage": 20000,
+        "hours": "Dawn to dusk, daily",
+        "helmets": null,
+        "fee": false,
+        "allows_bikes": true,
+        "allows_scooters": true,
+        "allows_roller_skates": true,
+        "description": "<p>State College's first free public skatepark, open since May 2026 in High Point Park. One end is a street plaza with ledges, stairs, rails and banks. The other has ramps, quarter pipes and a volcano. The 20,000 square foot park is wheelchair accessible and made for all skill levels. Local pro skateboarder Jake Johnson helped design it, and New Line Skateparks built it.</p>"
+      },
+      "obstacles": [
+        "grind_box_ledge",
+        "stair",
+        "flat_rail",
+        "bank_wedge",
+        "quarter_pipe",
+        "volcano"
+      ],
+      "riding_surfaces": ["concrete"],
+      "links": [
+        {
+          "type": "other",
+          "url": "https://www.statecollege.com/articles/community/long-planned-public-skatepark-opens-in-state-college/",
+          "label": "StateCollege.com: opening day story"
+        }
+      ]
+    },
+    {
+      "slug": "nazareth",
+      "fields": {
+        "established_year": 2007,
+        "hours": "April 1 to December 1: 8:00 am to sundown, daily\nClosed for the winter.",
+        "helmets": "recommended",
+        "other_pads_required": false,
+        "allows_bikes": false,
+        "allows_scooters": false,
+        "vehicle_rules_notes": "Bikes and scooters are not allowed. The borough's pages disagree about in-line skates, so check the posted rules before you bring them.",
+        "description": "<p>A gated skatepark with a variety of ramps in Nazareth Borough Park. Look for it just inside the front gate, south of the main parking area. The borough built it in 2007 and closes it for the winter. It strongly recommends a helmet, knee pads, elbow pads and wrist guards.</p>"
+      },
+      "amenities": [
+        {
+          "type": "parking",
+          "present": true,
+          "notes": "Main lot in Borough Park"
+        }
+      ],
+      "links": [
+        {
+          "type": "website",
+          "url": "https://www.nazarethboroughpa.com/parks-recreation"
+        }
+      ]
+    },
+    {
+      "slug": "newtown",
+      "fields": {
+        "street_address": "25 West Rd",
+        "helmets": null,
+        "allows_bikes": false,
+        "allows_scooters": false,
+        "allows_roller_skates": true,
+        "vehicle_rules_notes": "For skateboards and in-line skates only. The township recommends that an adult come with children 10 and under.",
+        "description": "<p>Newtown Township's skatepark, next to the sports field behind the Staples store on West Road. The township says the layout suits all skill levels. Nobody supervises the park.</p>"
+      },
+      "links": [
+        {
+          "type": "website",
+          "url": "https://newtownpa.gov/departments/newtown-township-parks-recreation-department/public-skate-park/"
+        }
+      ]
+    },
+    {
+      "slug": "south-park",
+      "fields": {
+        "street_address": "Willis Rd",
+        "helmets": "required_all_ages",
+        "other_pads_required": true,
+        "allows_bikes": true,
+        "allows_roller_skates": true,
+        "allows_scooters": false,
+        "vehicle_rules_notes": "No riders under 9. Ages 9 to 13 need an adult. Bikes must have brakes and may not have pegs. Scooters are not allowed inside the fence.",
+        "description": "<p>Allegheny County's 3B Action Park in South Park, a fenced spot for skateboards, BMX bikes and in-line skates. Helmets and pads are required, and riders must be at least 9 years old. Spectators stay outside the fence. The county's BMX track is also in South Park.</p>"
+      },
+      "links": [
+        {
+          "type": "website",
+          "url": "https://www.alleghenycounty.us/Parks-and-Events/Activities/Bikes-Blades-and-Boards"
+        }
+      ]
+    },
+    {
+      "slug": "sheraden",
+      "fields": {
+        "alias": "Tuxedo Street Skate Park",
+        "street_address": "3230 Tuxedo St",
+        "park_type": "prefab_park",
+        "helmets": null,
+        "description": "<p>A City of Pittsburgh skatepark on Tuxedo Street, near Sheraden Park. It's a modular park, and the city lists bowls, fun boxes and grind rails.</p>"
+      },
+      "obstacles": ["pool_bowl", "funbox", "flat_rail"],
+      "links": [
+        {
+          "type": "website",
+          "url": "https://www.pittsburghpa.gov/Recreation-Events/CitiParks/Outdoor-Activities/Skate-Parks"
+        }
+      ]
+    },
+    {
+      "slug": "bradys-run",
+      "fields": {
+        "city": "Beaver Falls",
+        "street_address": "121 Brady's Run Rd",
+        "zip": "15010",
+        "helmets": null,
+        "description": "<p>Beaver County's skatepark in Brady's Run Park. It's part of the outdoor courts complex near the Route 51 entrance, alongside tennis and basketball courts and a roller hockey rink. The county's park map calls it the Action Park, for bikes, blades and boards.</p>"
+      },
+      "amenities": [
+        {
+          "type": "bathroom",
+          "present": true,
+          "notes": "By the outdoor courts"
+        }
+      ],
+      "links": [
+        {
+          "type": "website",
+          "url": "https://beavercountypa.gov/departments/recreation-and-tourism/bradys-run-park"
+        }
+      ]
+    },
+    {
+      "slug": "kersey",
+      "fields": {
+        "street_address": "300 Fairview Rd",
+        "helmets": null,
+        "description": "<p>A skatepark in Fox Township's Community Park in Kersey. The park also has a playground, basketball court, sand volleyball, ball fields, a wooded trail and a lighted walking path.</p>"
+      },
+      "amenities": [
+        {
+          "type": "bathroom",
+          "present": true,
+          "notes": "In Community Park"
+        }
+      ],
+      "links": [
+        {
+          "type": "website",
+          "url": "https://www.foxtownship.com/parks-rec"
+        }
+      ]
+    }
+  ]
+}
