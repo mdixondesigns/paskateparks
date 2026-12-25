@@ -21,10 +21,14 @@ const preview: Preview = {
     // useRouter, <Link>). Default pathname is a park page rather than "/" —
     // Footer.tsx hides itself on the homepage, so a non-homepage default
     // means every story renders the "normal" chrome unless it overrides
-    // this per-story (see Footer.stories.tsx for the homepage case).
+    // this per-story (see Footer.stories.tsx for the homepage case). Footer
+    // reads `segments` (useSelectedLayoutSegment), not the pathname.
     nextjs: {
       appDirectory: true,
-      navigation: { pathname: "/park/fdr-skatepark" },
+      navigation: {
+        pathname: "/park/fdr-skatepark",
+        segments: ["park", ["slug", "fdr-skatepark"]],
+      },
     },
     // Every park component renders inside the cream body per VISUAL-DESIGN.md
     // §3 — match that here instead of Storybook's default white canvas so

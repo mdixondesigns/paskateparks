@@ -1,9 +1,29 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 
 import { Footer } from "./Footer";
 
+const nav = vi.hoisted(() => ({ segment: null as string | null, pathname: "/" }));
+vi.mock("next/navigation", () => ({
+  useSelectedLayoutSegment: () => nav.segment,
+  usePathname: () => nav.pathname,
+}));
+
 describe("Footer", () => {
+  beforeEach(() => {
+    nav.segment = "about";
+    nav.pathname = "/about";
+  });
+
+  // "/index" is what Vercel reports server-side when it regenerates the
+  // static homepage after a revalidate.
+  it.each(["/", "/index"])("renders nothing on the homepage (pathname %s)", (pathname) => {
+    nav.segment = null;
+    nav.pathname = pathname;
+    const { container } = render(<Footer />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
   it("renders a <footer> landmark", () => {
     const { container } = render(<Footer />);
     expect(container.querySelector("footer")).not.toBeNull();
