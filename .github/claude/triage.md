@@ -31,7 +31,8 @@ Choose **ask** when any of these is true:
   what the owner would need to do or approve.
 
 **Content issues** (a new park, edits to a park, photos) are supported — see
-`content/README.md`. Ask when you can't get the facts right without guessing:
+`content/README.md`. Settle missing or conflicting facts with
+`content/GUIDELINES.md` before asking. Ask when you can't get the facts right without guessing:
 a new park needs at least its name, city, and a location precise enough for
 the map (address or coordinates); photos must be attached; and anything the
 issue states vaguely ("open in summer") that the site shows precisely. Don't

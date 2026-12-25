@@ -30,7 +30,8 @@ You cannot edit files; you report. You can and should run `pnpm lint`,
 7. **Content changesets** (`content/changes/*.json`, format in
    `content/README.md`), when present:
    - Every fact matches the issue exactly — names, addresses, hours, status,
-     coordinates. Nothing invented that the issue doesn't support.
+     coordinates. Nothing invented that the issue doesn't support. Judgment
+     calls follow `content/GUIDELINES.md`.
    - Lists replace: compare against the PR's before → after summary; flag any
      obstacle, amenity, or link dropped that the issue didn't ask to remove.
    - Open each photo in `.agent/attachments/` and check its alt text describes

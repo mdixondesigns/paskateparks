@@ -31,7 +31,8 @@ independent reviewer will check your work afterwards, then the owner.
 ## Content changes (parks, photos)
 
 Park content lives in the database and changes only through a changeset file.
-Read `content/README.md` first — it is the format reference.
+Read `content/README.md` first — it is the format reference — and
+`content/GUIDELINES.md` for missing or conflicting facts.
 
 1. **Existing park?** Run `pnpm content:show <slug>` and start from its output.
    Lists (obstacles, surfaces, amenities, links) replace the whole list, so
