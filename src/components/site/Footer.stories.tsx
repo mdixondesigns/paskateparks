@@ -10,7 +10,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// Default pathname (see .storybook/preview.tsx) is a park page, so the
+// Default route (see .storybook/preview.tsx) is a park page, so the
 // footer renders normally here.
 export const Default: Story = {};
 
@@ -18,6 +18,6 @@ export const Default: Story = {};
 // takes over there instead. This story should render nothing.
 export const HiddenOnHomepage: Story = {
   parameters: {
-    nextjs: { navigation: { pathname: "/" } },
+    nextjs: { navigation: { pathname: "/", segments: [] } },
   },
 };
