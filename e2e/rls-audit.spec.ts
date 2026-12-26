@@ -20,7 +20,7 @@ const PUBLISHABLE =
 const SECRET = process.env.SUPABASE_LOCAL_SECRET_KEY ?? "";
 
 // Every application table in the public schema (schema.test.ts asserts this
-// list's Drizzle mirror stays at 12). If a table is added there, add it here.
+// list's Drizzle mirror stays at 14). If a table is added there, add it here.
 const ALL_TABLES = [
   "parks",
   "park_renovations",
@@ -34,6 +34,8 @@ const ALL_TABLES = [
   "park_photos",
   "suggestions",
   "profiles",
+  "photo_submissions",
+  "amenity_notes",
 ] as const;
 
 async function rest(
@@ -169,6 +171,33 @@ test.describe("RLS audit — publishable key against every public table", () => 
     const victimToken = await tokenFor(otherEmail);
     const check = await rest("profiles?select=display_name", { token: victimToken });
     expect(check.json).toEqual([{ display_name: "Victim" }]);
+  });
+
+  test("authenticated can set own role and onboarded_at, but only valid roles (0009)", async () => {
+    const email = `audit-role-${runId}@e2e.local`;
+    const id = await createConfirmedUser(email, "Role Test");
+    const token = await tokenFor(email);
+    const patch = (body: unknown) =>
+      rest(`profiles?id=eq.${id}`, {
+        method: "PATCH",
+        token,
+        body,
+        prefer: "return=representation",
+      });
+
+    const ok = await patch({ role: "parent", onboarded_at: new Date().toISOString() });
+    expect(ok.status).toBe(200);
+    expect(ok.json).toEqual([expect.objectContaining({ role: "parent" })]);
+
+    expect((await patch({ role: "admin" })).status).toBe(400);
+    // Not granted: still protected by the column list.
+    for (const column of ["blocked_at", "human_checked_at"]) {
+      expect((await patch({ [column]: new Date().toISOString() })).status, column).toBe(403);
+    }
+    expect((await patch({ trusted: true })).status).toBe(403);
+    expect((await patch({ instagram: "sk8.jess", link_instagram: true })).status).toBe(200);
+    expect((await patch({ instagram: "evil.com/x" })).status).toBe(400);
+    expect((await patch({ created_at: new Date().toISOString() })).status).toBe(403);
   });
 
   test("authenticated cannot INSERT or DELETE profiles (trigger/cascade only)", async () => {

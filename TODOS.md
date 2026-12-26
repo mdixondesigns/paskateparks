@@ -12,7 +12,7 @@ Captured by /plan-eng-review on 2026-05-30. Items the eng review surfaced but ex
 
 Questions for Mike or Christine. When one is answered, write the answer and date here, then update the entry it points to.
 
-1. **Which community feature comes first?** Accounts exist, but the sign-in link is hidden because an account does nothing yet. Options: suggested edits with an approval queue, photo uploads, favorites, or a leaderboard. Background: [docs/handoffs/ceo-review-community.md](docs/handoffs/ceo-review-community.md).
+1. **Which community feature comes first?** Accounts exist, but the sign-in link is hidden because an account does nothing yet. Options: suggested edits with an approval queue, photo uploads, favorites, or a leaderboard. Background: [docs/handoffs/ceo-review-community.md](docs/handoffs/ceo-review-community.md). **Answered 2026-12-26 (Mike): photo uploads, with sign-in by Google or email link.** Plan: [docs/designs/accounts-and-photos-v2.md](docs/designs/accounts-and-photos-v2.md).
 2. **Who fills in the stub parks, and which go first?** 111 of 159 parks had no description and no photos as of 2026-07-15. See P1 "Owner workflow for 111 stub parks".
 3. **Do we still want a "submit a new park" form?** The current site has no page for it. Also unknown: where submissions from the old WordPress form went. See P1 "/new-park/ form destination".
 4. **Who writes photo descriptions (alt text)?** About 1,500 migrated photos, roughly 12 hours by hand. The alternative is AI drafts that a person reviews. See P1 "Alt-text strategy for migrated photos".
@@ -45,7 +45,7 @@ Added 2026-07-07 per owner — these must be resolved before launch. Listed as c
 
 ### Big
 
-- **Visitor accounts** — name + profile picture. **v1 BUILT, sign-in link hidden since 2026-07-15** until accounts have a purpose (Decision 1). v1 (email+password, display name, initials avatar) built per [docs/designs/user-accounts-v1.md](docs/designs/user-accounts-v1.md); profile-picture *upload* deliberately deferred (see P1 entry "Avatar file upload").
+- **Visitor accounts** — name + profile picture. **v1 BUILT, sign-in link hidden since 2026-07-15** until accounts have a purpose (Decision 1). v1 (email+password, display name, initials avatar) built per [docs/designs/user-accounts-v1.md](docs/designs/user-accounts-v1.md); profile-picture *upload* deliberately deferred (see P1 entry "Avatar file upload"). **Passwordless sign-in, photo uploads and amenity notes built 2026-12-26, not live:** setup steps and next phases in [docs/designs/accounts-and-photos-v2.md](docs/designs/accounts-and-photos-v2.md).
 - **Anonymous + registered users suggest park edits, with an incentive layer** — owner wants to focus on incentives specifically: a leaderboard for submissions, point values for different kinds of contributed info.
 - **Credit users who submit photos.**
 - **"Favorite" parks** — scope still open; explore what favoriting should actually do (saved list, just a toggle, feeds the leaderboard/incentive system above, tied to accounts).

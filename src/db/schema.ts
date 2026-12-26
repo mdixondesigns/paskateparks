@@ -343,9 +343,61 @@ export const suggestions = pgTable("suggestions", {
 // id references auth.users(id) ON DELETE CASCADE — both live only in
 // supabase/migrations/0007_profiles.sql because Drizzle doesn't model the
 // auth schema. Reads/writes from app code use the user-scoped @supabase/ssr
-// client (RLS-enforced, decision CM4), NEVER the Drizzle secret-key clients.
+// client (RLS-enforced, decision CM4), not the Drizzle secret-key clients.
+// Exceptions: src/lib/photo-submissions.ts and amenity-notes.ts, for credits and
+// the owner's block list.
 export const profiles = pgTable("profiles", {
   id: uuid("id").primaryKey(),
   displayName: text("display_name").notNull(),
+  role: text("role", { enum: ["parent", "skater", "both"] }), // 0009; optional
+  // Set when /welcome is finished, including the 13-or-older confirmation (0009).
+  onboardedAt: timestamp("onboarded_at", { withTimezone: true }),
+  // Set on /admin/photos (0010). Blocked people can sign in but not upload.
+  blockedAt: timestamp("blocked_at", { withTimezone: true }),
+  trusted: boolean("trusted"),
+  instagram: text("instagram"),
+  linkInstagram: boolean("link_instagram").notNull().default(false),
+  humanCheckedAt: timestamp("human_checked_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// Visitor photos and amenity notes. 0010_visitor_contributions.sql explains the
+// statuses. user_id is NULL once the account is deleted.
+export const photoSubmissions = pgTable("photo_submissions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  parkId: integer("park_id")
+    .notNull()
+    .references(() => parks.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").references(() => profiles.id, { onDelete: "set null" }),
+  /** Set for a photo of one amenity, null for a gallery photo. */
+  amenity: amenityType("amenity"),
+  status: text("status", { enum: ["pending", "approved", "declined", "removed", "replaced"] })
+    .notNull()
+    .default("pending"),
+  caption: text("caption"),
+  storagePath: text("storage_path").unique(),
+  decisionNote: text("decision_note"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  unchecked: boolean("unchecked").notNull().default(false),
+  reportedAt: timestamp("reported_at", { withTimezone: true }),
+  reportNote: text("report_note"),
+});
+
+export const amenityNotes = pgTable("amenity_notes", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  parkId: integer("park_id")
+    .notNull()
+    .references(() => parks.id, { onDelete: "cascade" }),
+  amenity: amenityType("amenity").notNull(),
+  userId: uuid("user_id").references(() => profiles.id, { onDelete: "set null" }),
+  body: text("body").notNull(),
+  status: text("status", { enum: ["pending", "approved", "declined", "undone"] })
+    .notNull()
+    .default("pending"),
+  /** Went live because the author is trusted; the owner hasn't looked yet. */
+  unchecked: boolean("unchecked").notNull().default(false),
+  decisionNote: text("decision_note"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
 });

@@ -1,5 +1,8 @@
 import "server-only";
 
+import { communityAmenities, photoInstagrams } from "@/lib/amenity-notes";
+import { communityEnabled, visitorPhotoId } from "@/lib/photos";
+
 import type { Metadata } from "next";
 import { asc, eq, ne, isNotNull, and, inArray } from "drizzle-orm";
 
@@ -62,14 +65,23 @@ export async function getParkBySlug(slug: string) {
         .orderBy(asc(parkBuilders.sortOrder)),
     ]);
 
+  // Off until launch, so park pages never depend on migration 0010 before then.
+  const [community, instagrams] = communityEnabled
+    ? await Promise.all([communityAmenities(park.id), photoInstagrams(park.id)])
+    : [undefined, undefined];
+
   return {
     ...park,
+    ...(community ? { community } : {}),
     renovations,
     surfaces: surfaceRows.map((s) => s.surface),
     obstacles: obstacleRows.map((o) => o.obstacle),
     amenities,
     links,
-    photos,
+    photos: photos.map((p): typeof p & { instagram?: string } => ({
+      ...p,
+      instagram: instagrams?.get(visitorPhotoId(p.storagePath) ?? ""),
+    })),
     builders: builderJoins.map((j) => j.builder),
   };
 }

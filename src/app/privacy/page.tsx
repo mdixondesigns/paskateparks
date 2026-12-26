@@ -54,19 +54,38 @@ export default function PrivacyPage() {
         <h2 className="text-lg font-semibold">Accounts</h2>
         <p className="mt-2">
           You can browse the entire site without an account. If you choose to create one, we collect
-          your email address, a password, and a display name. Passwords are handled by our
-          authentication provider (Supabase) and are stored hashed &mdash; we never see or store
-          your plain password.
+          your email address, a display name, and, if you tell us, whether you are a parent, a
+          skater, or both. Accounts are for people 13 and older. There are no passwords: you sign in
+          with a link or code we email you, or with Google. If you use Google, it also shares your
+          name and profile picture link with our authentication provider (Supabase), which stores
+          them with your account. We don&rsquo;t show them on the site.
+        </p>
+        <p className="mt-2">Your profile picture is generated from your initials.</p>
+        <p className="mt-2">
+          We use your email only to operate your account &mdash; signing you in. We do not send
+          marketing email, and we do not sell or share your email address. You can delete your
+          account at any time by emailing us at the address below; deleting it removes your profile
+          and display name.
+        </p>
+      </section>
+
+      <section className="mt-6">
+        <h2 className="text-lg font-semibold">Photos and notes you add</h2>
+        <p className="mt-2">
+          Photos and notes you send are private until we approve them. Once we&rsquo;ve approved a
+          few of your photos, new photos and notes go on the site right away. They appear publicly
+          on the park&rsquo;s page with your display name. We may also show your photos on our
+          social media with your display name. We remove hidden details from every photo, including
+          where it was taken.
         </p>
         <p className="mt-2">
-          Your profile picture is generated from your initials. We do not collect or store uploaded
-          photos of you.
+          You can add your Instagram name to your account. We only show it publicly if you choose to
+          link it to your name.
         </p>
         <p className="mt-2">
-          We use your email only to operate your account &mdash; confirming your address, signing
-          you in, and resetting your password. We do not send marketing email, and we do not sell or
-          share your email address. You can delete your account at any time by emailing us at the
-          address below; deleting it removes your profile and display name.
+          You can delete your photos from your account page at any time. Copies may stay in caches
+          for a short time. If you delete your account, anything still waiting is deleted. Approved
+          photos and notes stay on the site without your name, unless you delete the photos first.
         </p>
       </section>
 
@@ -117,14 +136,21 @@ export default function PrivacyPage() {
         <ul className="mt-2 list-disc space-y-1 pl-5">
           <li>
             <strong>Supabase</strong> &mdash; database and account authentication (stores your
-            account details and suggested edits).
+            account details, photos and suggested edits).
           </li>
           <li>
             <strong>Vercel</strong> &mdash; website hosting and delivery.
           </li>
           <li>
-            <strong>Resend</strong> &mdash; sends account emails such as address confirmation and
-            password resets.
+            <strong>Resend</strong> &mdash; sends sign-in emails.
+          </li>
+          <li>
+            <strong>Google</strong> &mdash; signs you in, if you choose &ldquo;Continue with
+            Google&rdquo;.
+          </li>
+          <li>
+            <strong>Cloudflare</strong> &mdash; checks that you&rsquo;re not a robot, only if a new
+            account adds many photos in a day.
           </li>
           <li>
             <strong>Google Analytics</strong> &mdash; anonymous visit statistics (see Cookies &amp;

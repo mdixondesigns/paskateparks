@@ -1,27 +1,28 @@
-import { type EmailOtpType } from "@supabase/supabase-js";
-import { redirect } from "next/navigation";
-import { type NextRequest } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 
-import { createClient } from "@/lib/supabase/server";
+import { TOKEN_COOKIE } from "@/app/login/cookies";
 
-// Email-confirmation callback — token_hash + verifyOtp pattern (CM6.5), NOT
-// the OAuth `code` exchange. The Supabase email template links here as
-// /auth/confirm?token_hash=...&type=email. Works even when the link opens in
-// a different browser than the signup (common on mobile): verifyOtp creates
-// a fresh session in whichever browser opened it.
-export async function GET(request: NextRequest) {
-  const { searchParams } = new URL(request.url);
-  const tokenHash = searchParams.get("token_hash");
-  const type = searchParams.get("type") as EmailOtpType | null;
-
-  if (tokenHash && type) {
-    const supabase = await createClient();
-    const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
-    if (!error) {
-      redirect("/account");
-    }
+// Where the emailed link lands: /auth/confirm?token_hash=...
+//
+// Does NOT sign anyone in. Email scanners open links before people do, and
+// that would use up the one-time token. It parks the token in a cookie and
+// moves to /auth/finish, where a button press uses it. The redirect also keeps
+// the token out of page URLs, which Google Analytics records.
+//
+// Works when the link opens in a different browser than the one that asked.
+export function GET(request: NextRequest) {
+  const tokenHash = request.nextUrl.searchParams.get("token_hash");
+  if (!tokenHash) {
+    return NextResponse.redirect(new URL("/login?error=expired", request.url));
   }
 
-  // Expired, reused, or malformed link → clear next step, not a crash.
-  redirect("/login?error=confirm");
+  const response = NextResponse.redirect(new URL("/auth/finish", request.url));
+  response.cookies.set(TOKEN_COOKIE, tokenHash, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/auth",
+    maxAge: 10 * 60,
+  });
+  return response;
 }
