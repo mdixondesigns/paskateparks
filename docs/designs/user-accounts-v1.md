@@ -2,7 +2,9 @@
 
 Generated from /plan-eng-review on 2026-07-07
 Branch: main
-Status: UNDER REVIEW
+Status: SHIPPED July 2026. Sign-in (D1, D4) replaced 2026-12-26 by passwordless sign-in: see
+[accounts-and-photos-v2.md](accounts-and-photos-v2.md). The profiles table, access rules, avatars
+and session handling described here are still in use.
 
 ## Goal
 

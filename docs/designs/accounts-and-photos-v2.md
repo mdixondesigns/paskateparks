@@ -1,6 +1,6 @@
 # Plan: accounts that do something, starting with photos
 
-Drafted 2026-12-26. Status: direction approved by Mike 2026-12-26, nothing built. Builds on [user-accounts-v1.md](user-accounts-v1.md).
+Drafted 2026-12-26. Status: direction approved by Mike 2026-12-26, phase 1 (sign-in) built on a branch, not live. Builds on [user-accounts-v1.md](user-accounts-v1.md).
 
 **The first release:** someone opens a park with no photos, taps "Add photos", signs in with Google or an emailed link, and uploads. You approve the photo and it appears on the park page with their name on it.
 
@@ -30,17 +30,28 @@ The recommendations below are the working defaults. Items 1 and 4 still need a c
 
 ## Phase 1: sign-in
 
-- Replace the password form with "Continue with Google" and "Email me a link".
-- Put a 6-digit code in the same email. It covers people whose link opens in a different browser.
-- Make the emailed link open a page with a "Finish signing in" button. Some email scanners open links automatically, which would use up a one-time link.
-- Add a one-time welcome step:
-  - **Display name.** Don't prefill the full name from Google, because it will be public on photo credits.
-  - **Parent, skater, or both.** Optional. Store it now and use it later for reviews.
-  - **Age confirmation**, per decision 1.
-- Keep any existing accounts working. The same email address should reach the same account.
-- Leave "Sign in" hidden until phase 2 is ready.
+**Status 2026-12-26: built, not live.** "Sign in" stays hidden in the header until phase 2 is ready.
 
-**Setup the owner must do:** create Google sign-in credentials, turn on Google in Supabase, update the email template, and check the site address and redirect settings there.
+- "Continue with Google" and "Email me a link" replace the password form.
+- The email has a link and a code. The code covers people whose link opens in a different browser.
+- The link opens a page with a "Finish signing in" button. Some email scanners open links automatically, which would otherwise use up a one-time link.
+- A one-time welcome step asks for a display name, parent / skater / both (optional), and confirmation that they are 13 or older. It doesn't suggest the full name from Google, because display names will be public.
+- Accounts from July still work: signing in with the same email reaches the same account. They see the welcome step once.
+
+**Reused from July:** the profiles table and its access rules, the account page, the header avatar, session handling and email delivery. **Removed:** the password forms, their errors, and the old confirmation email.
+
+### Setup before this goes live
+
+Do these in order. Steps 1 to 4 must be done before the code is merged.
+
+1. **Database:** run `pnpm db:migrate` against staging and production (adds `0009_profile_onboarding.sql`).
+2. **Google Cloud:** create an OAuth client of type "Web application". Its authorized redirect URI is `https://<project-ref>.supabase.co/auth/v1/callback`.
+3. **Supabase, Authentication, Providers:** turn on Google and paste in the client ID and secret. Keep "Confirm email" on.
+4. **Supabase, Authentication, URL configuration:** the Site URL must be `https://paskateparks.com`. Add `https://paskateparks.com/auth/callback` to the redirect URLs.
+5. **Supabase, Authentication, Email templates:** paste `supabase/templates/sign-in.html` into both "Confirm signup" and "Magic link". Subject: "Your Pennsylvania Skateparks sign-in link". Do this right after merging, because the live site still uses the old confirmation email until then.
+6. **Test on the live site:** sign in at `/login` with Google, with an emailed link, and with a code.
+
+Emailed links always open the Site URL. On a Vercel preview, use the code.
 
 ## Phase 2: photo upload and approval
 
@@ -65,7 +76,7 @@ The recommendations below are the working defaults. Items 1 and 4 still need a c
 - Limit of 20 waiting photos per person.
 - Every live visitor photo gets a "Report this photo" link.
 
-**Before launch:** update the privacy page. It currently says accounts use a password and that we don't store uploaded photos of you.
+**Before launch:** add photo uploads to the privacy page.
 
 ## Phase 3: reasons to come back
 
@@ -90,20 +101,18 @@ Hold this until there are regular contributors. Mike also wants to sort parks by
 
 ## Technical notes for the build
 
-- **Migration `0009`, hand-written:** add `role` and `onboarded_at` to `profiles`; add `photo_submissions` (park, user, private path, caption, status, decline reason, timestamps); add a nullable `submission_id` on `park_photos`. Apply it before deploying, because local development reads the production database.
+- **Migration `0010`, hand-written:** add `photo_submissions` (park, user, private path, caption, status, decline reason, timestamps); add a nullable `submission_id` on `park_photos`. Apply it before deploying, because local development reads the production database.
 - **Row level security:** users can read only their own submissions. Inserts, approvals and status changes go through server code. Extend `e2e/rls-audit.spec.ts`.
 - **Public credit:** copy the display name into the existing `park_photos.credit` on approval. `profiles` can then stay private. Decide whether a later name change should update old credits.
 - **Upload path:** create a private `photo-submissions` bucket and send files straight to it with signed upload URLs. Vercel functions cap request bodies at 4.5 MB, so files can't pass through an API route.
 - **Processing:** decode with Sharp, rotate, re-encode, and delete the original. On approval, make the 400/800/1200 JPEGs, copy them to `photos`, and insert the `park_photos` row. Reuse the settings in `scripts/content-photo.ts`. Use a path prefix that can't collide with `photo-NN` or `i<issue>-NN`. Test iPhone HEIC files.
 - **Page refresh:** `park_photos` changes are already handled by the revalidate resolver.
-- **Google sign-in:** needs a new code-exchange route under `/auth/`, which `src/proxy.ts` already matches. `/auth/confirm` handles only emailed tokens.
-- **New Google users:** the profile trigger reads `display_name`, which Google doesn't send, so they start as "Skater" until the welcome step.
 - **Admin routes:** check the admin cookie inside each server action as well as in the proxy.
 - **Cleanup:** a scheduled job removes abandoned uploads and old declined photos. Deleting an account must also delete its waiting files.
 
 ## Suggested build order
 
-1. Google and email link sign-in, plus the welcome step
+1. ~~Google and email link sign-in, plus the welcome step~~ (built 2026-12-26)
 2. Database table, private storage and access rules
 3. Upload form and "My photos"
 4. Approval page, takedown and summary email

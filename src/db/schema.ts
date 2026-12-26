@@ -347,5 +347,8 @@ export const suggestions = pgTable("suggestions", {
 export const profiles = pgTable("profiles", {
   id: uuid("id").primaryKey(),
   displayName: text("display_name").notNull(),
+  role: text("role", { enum: ["parent", "skater", "both"] }), // 0009; optional
+  // Set when /welcome is finished, including the 13-or-older confirmation (0009).
+  onboardedAt: timestamp("onboarded_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

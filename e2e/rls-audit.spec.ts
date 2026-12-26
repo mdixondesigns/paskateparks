@@ -171,6 +171,27 @@ test.describe("RLS audit — publishable key against every public table", () => 
     expect(check.json).toEqual([{ display_name: "Victim" }]);
   });
 
+  test("authenticated can set own role and onboarded_at, but only valid roles (0009)", async () => {
+    const email = `audit-role-${runId}@e2e.local`;
+    const id = await createConfirmedUser(email, "Role Test");
+    const token = await tokenFor(email);
+    const patch = (body: unknown) =>
+      rest(`profiles?id=eq.${id}`, {
+        method: "PATCH",
+        token,
+        body,
+        prefer: "return=representation",
+      });
+
+    const ok = await patch({ role: "parent", onboarded_at: new Date().toISOString() });
+    expect(ok.status).toBe(200);
+    expect(ok.json).toEqual([expect.objectContaining({ role: "parent" })]);
+
+    expect((await patch({ role: "admin" })).status).toBe(400);
+    // Not granted: still protected by the column list.
+    expect((await patch({ created_at: new Date().toISOString() })).status).toBe(403);
+  });
+
   test("authenticated cannot INSERT or DELETE profiles (trigger/cascade only)", async () => {
     const email = `audit-nowrite-${runId}@e2e.local`;
     const id = await createConfirmedUser(email, "No Write");

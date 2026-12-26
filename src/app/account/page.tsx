@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { InitialsAvatar } from "@/components/site/InitialsAvatar";
+import { DISPLAY_NAME_MAX, FALLBACK_DISPLAY_NAME, parseDisplayName } from "@/lib/display-name";
 import { createClient } from "@/lib/supabase/server";
 
 import { signOutAction } from "../login/actions";
@@ -22,8 +23,8 @@ export const metadata: Metadata = {
 async function updateNameAction(formData: FormData): Promise<void> {
   "use server";
 
-  const displayName = String(formData.get("display_name") ?? "").trim();
-  if (displayName.length < 1 || displayName.length > 50) {
+  const displayName = parseDisplayName(formData.get("display_name"));
+  if (!displayName) {
     redirect("/account?error=name");
   }
 
@@ -66,9 +67,12 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("display_name")
+    .select("display_name, onboarded_at")
     .eq("id", userId)
     .single();
+
+  // First sign-in: choose a name and confirm age before anything else.
+  if (profile && !profile.onboarded_at) redirect("/welcome");
 
   // Profile row is trigger-created at signup; missing means something is
   // genuinely wrong (see failure-mode table in the design doc) — fall back
@@ -77,10 +81,10 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
     profile?.display_name ??
     (typeof data.claims.user_metadata?.display_name === "string"
       ? data.claims.user_metadata.display_name
-      : "Skater");
+      : FALLBACK_DISPLAY_NAME);
 
   return (
-    <main id="main" className="mx-auto max-w-sm px-4 py-16">
+    <main id="main" className="mx-auto w-full max-w-sm px-4 py-16">
       <div className="mb-6 flex items-center gap-4">
         <InitialsAvatar userId={userId} displayName={displayName} size={56} />
         <div>
@@ -124,7 +128,7 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
             name="display_name"
             type="text"
             required
-            maxLength={50}
+            maxLength={DISPLAY_NAME_MAX}
             defaultValue={displayName}
             autoComplete="nickname"
             className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-base focus:outline-2 focus:outline-offset-1"
