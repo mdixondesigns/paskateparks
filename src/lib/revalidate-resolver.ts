@@ -87,14 +87,18 @@ const KNOWN_TABLES = new Set([
  *   │  └────────────────────────────────────────────────────────┘ │
  *   │                                                             │
  *   │  ┌─ park_obstacles ───────────────────────────────────────┐ │
- *   │  │  INSERT/DELETE → /park/<slug>, /obstacle/<X>           │ │
+ *   │  │  INSERT/DELETE → /park/<slug>, /obstacle/<X>, /        │ │
  *   │  └────────────────────────────────────────────────────────┘ │
  *   │                                                             │
  *   │  ┌─ park_photos ──────────────────────────────────────────┐ │
  *   │  │  any → /park, /county, /obstacle·N, /                  │ │
  *   │  └────────────────────────────────────────────────────────┘ │
  *   │                                                             │
- *   │  ┌─ other child (links/amenities/etc) ────────────────────┐ │
+ *   │  ┌─ park_amenities, park_riding_surfaces ─────────────────┐ │
+ *   │  │  any → /park/<slug>, / (homepage filters)              │ │
+ *   │  └────────────────────────────────────────────────────────┘ │
+ *   │                                                             │
+ *   │  ┌─ other child (links/builders/etc) ─────────────────────┐ │
  *   │  │  any → /park/<slug> only                               │ │
  *   │  └────────────────────────────────────────────────────────┘ │
  *   └─────────────────────────────────────────────────────────────┘
@@ -207,7 +211,10 @@ export async function resolvePaths(
 
     if (parkId != null) {
       const park = await fetchParkBasics(db, parkId);
-      if (park?.slug) paths.add(`/park/${park.slug}`);
+      if (park?.slug) {
+        paths.add(`/park/${park.slug}`);
+        paths.add("/"); // homepage filters
+      }
       parkIdForTimestamp = park ? parkId : null;
     }
     if (obstacleNew) paths.add(`/obstacle/${obstacleSlug(obstacleNew as ObstacleType)}`);
@@ -239,11 +246,15 @@ export async function resolvePaths(
   } else {
     // park_links, park_amenities, park_renovations, park_riding_surfaces,
     // park_builders — these only affect the profile page, not any archive.
+    // Exception: amenities and surfaces also feed the homepage filters.
     const parkId = asInt(newRow?.park_id ?? oldRow?.park_id);
     if (parkId != null) {
       const park = await fetchParkBasics(db, parkId);
       if (park?.slug) {
         paths.add(`/park/${park.slug}`);
+        if (payload.table === "park_amenities" || payload.table === "park_riding_surfaces") {
+          paths.add("/");
+        }
         parkIdForTimestamp = parkId;
       }
     }

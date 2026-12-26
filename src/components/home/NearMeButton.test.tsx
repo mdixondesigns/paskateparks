@@ -200,7 +200,7 @@ describe("NearMeButton", () => {
     await waitFor(() => expect(onLocation).toHaveBeenCalledWith(90, 180));
   });
 
-  it("phase-7 ref-guard: a second click with identical coords does not re-fire onLocation", async () => {
+  it("a second click with identical coords re-fires onLocation (the map may have moved away)", async () => {
     const onLocation = vi.fn();
     const mock: MockGeolocation = {
       getCurrentPosition: vi.fn((success: Success) => {
@@ -215,13 +215,9 @@ describe("NearMeButton", () => {
     fireEvent.click(btn);
     await waitFor(() => expect(onLocation).toHaveBeenCalledTimes(1));
     expect(onLocation).toHaveBeenCalledWith(39.95, -75.16);
-    // Second click — browser returns identical coords. HomeParkList's sort
-    // is idempotent for identical coords, so the bridge effect suppresses
-    // the callback (see NearMeButton.tsx comment).
     fireEvent.click(btn);
     await waitFor(() => expect(mock.getCurrentPosition).toHaveBeenCalledTimes(2));
-    // onLocation count unchanged.
-    expect(onLocation).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(onLocation).toHaveBeenCalledTimes(2));
   });
 
   it("phase-7 ref-guard: a second click with NEW coords does fire onLocation again", async () => {

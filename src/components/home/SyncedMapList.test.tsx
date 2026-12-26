@@ -70,6 +70,9 @@ const PARKS: HomeParkRow[] = [
     lat: 39.96,
     lng: -75.15,
     heroPhotoPath: "parks/9th/photo-01",
+    facets: [],
+    squareFootage: null,
+    updatedAt: "2026-06-17T00:00:00.000Z",
   },
   {
     id: 2,
@@ -81,6 +84,9 @@ const PARKS: HomeParkRow[] = [
     lat: 40.5,
     lng: -80.05,
     heroPhotoPath: "parks/bayne/photo-01",
+    facets: [],
+    squareFootage: null,
+    updatedAt: "2026-06-17T00:00:00.000Z",
   },
   {
     id: 3,
@@ -92,6 +98,9 @@ const PARKS: HomeParkRow[] = [
     lat: 39.91,
     lng: -75.18,
     heroPhotoPath: "parks/fdr/photo-01",
+    facets: [],
+    squareFootage: null,
+    updatedAt: "2026-06-17T00:00:00.000Z",
   },
 ];
 
@@ -206,6 +215,9 @@ describe("SyncedMapList — automatic bbox filter (restored 2026-07-06)", () => 
         lat: null,
         lng: null,
         heroPhotoPath: null,
+        facets: [],
+        squareFootage: null,
+        updatedAt: "2026-06-17T00:00:00.000Z",
       },
     ];
     render(<SyncedMapList parks={withStub} />);
@@ -375,5 +387,119 @@ describe("SyncedMapList — .list-refreshing transition (Finding 2A)", () => {
     });
 
     expect(listContainer(container).className).not.toContain("list-refreshing");
+  });
+});
+
+describe("SyncedMapList — filters", () => {
+  // 9th: lights. Bayne: lights + bowl. FDR: bowl.
+  const FACET_PARKS: HomeParkRow[] = [
+    { ...PARKS[0]!, facets: ["lights"] },
+    { ...PARKS[1]!, facets: ["lights", "bowl"] },
+    { ...PARKS[2]!, facets: ["bowl"] },
+  ];
+  // hidden: true so tests can reach buttons inside the collapsed panel.
+  const chip = (name: string) => screen.getByRole("button", { name, hidden: true });
+  const pinIds = () => lastMapViewProps?.parks.map((p) => p.id);
+
+  beforeEach(async () => {
+    pathnameValue = "/";
+    render(<SyncedMapList parks={FACET_PARKS} />);
+    await waitFor(() => expect(pinIds()).toEqual([1, 2, 3]));
+  });
+
+  it("filters the list and the map pins together, and toggles back off", () => {
+    fireEvent.click(chip("Lights"));
+    expect(chip("Lights")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByText("FDR Skatepark")).not.toBeInTheDocument();
+    expect(pinIds()).toEqual([1, 2]);
+    expect(screen.getByText(/details for yet are hidden/i)).toBeInTheDocument();
+
+    fireEvent.click(chip("Lights"));
+    expect(chip("Lights")).toHaveAttribute("aria-pressed", "false");
+    expect(pinIds()).toEqual([1, 2, 3]);
+    expect(screen.queryByText(/details for yet are hidden/i)).not.toBeInTheDocument();
+  });
+
+  it("combines chips with AND, without re-fitting the map", () => {
+    fireEvent.click(chip("Lights"));
+    fireEvent.click(chip("Bowl"));
+    expect(pinIds()).toEqual([2]);
+    expect(lastMapViewProps?.fitAllRequestId).toBe(0);
+  });
+
+  it("offers Clear filters when no park matches, and restores everything", () => {
+    fireEvent.click(chip("Indoor"));
+    expect(screen.getByText(/no parks match all of these filters/i)).toBeInTheDocument();
+    fireEvent.click(chip("Clear filters"));
+    expect(pinIds()).toEqual([1, 2, 3]);
+    expect(document.activeElement?.id).toBe("park-list-heading");
+  });
+
+  it("offers 'See all matching parks' when matches are only outside the view", () => {
+    fireMoveEnd(PHILLY_ONLY_FDR);
+    fireEvent.click(chip("Lights"));
+    expect(screen.getByText(/no matching skateparks in this area/i)).toBeInTheDocument();
+    fireEvent.click(chip("See all matching parks"));
+    expect(lastMapViewProps?.fitAllRequestId).toBe(1);
+  });
+
+  it("does not offer 'see all' when every match is already in view", () => {
+    fireMoveEnd(PHILLY_BOTH);
+    fireEvent.click(chip("Lights"));
+    expect(chip("See all matching parks")).toBeInTheDocument(); // Bayne is out of view
+    fireMoveEnd({ south: 39, west: -81, north: 43, east: -74 });
+    expect(screen.queryByRole("button", { name: /see all/i })).not.toBeInTheDocument();
+  });
+
+  it("keeps detailed filters behind More filters, and counts the active ones", () => {
+    const more = chip("More filters");
+    expect(more).toHaveAttribute("aria-expanded", "false");
+    const panel = document.getElementById(more.getAttribute("aria-controls")!)!;
+    expect(panel.hidden).toBe(true);
+    fireEvent.click(more);
+    expect(panel.hidden).toBe(false);
+    fireEvent.click(chip("Bowl"));
+    fireEvent.click(chip("Fewer filters (1)"));
+    expect(panel.hidden).toBe(true);
+    expect(pinIds()).toEqual([2, 3]); // still filtering while collapsed
+    fireEvent.click(chip("Clear"));
+    expect(pinIds()).toEqual([1, 2, 3]);
+  });
+});
+
+describe("SyncedMapList — sort", () => {
+  const SORT_PARKS: HomeParkRow[] = [
+    { ...PARKS[0]!, squareFootage: null, updatedAt: "2026-12-24T00:00:00.000Z" },
+    { ...PARKS[1]!, squareFootage: 12000 },
+    { ...PARKS[2]!, squareFootage: 30000, updatedAt: "2026-12-25T00:00:00.000Z" },
+  ];
+  const cardIds = () =>
+    [...document.querySelectorAll<HTMLElement>("[data-park-id]")].map((e) => e.dataset.parkId);
+  const sortBy = (value: string) =>
+    fireEvent.change(screen.getByLabelText(/sort by/i), { target: { value } });
+
+  beforeEach(async () => {
+    pathnameValue = "/";
+    render(<SyncedMapList parks={SORT_PARKS} />);
+    await waitFor(() => expect(lastMapViewProps?.fitAllRequestId).toBe(0));
+  });
+
+  it("largest: orders by size, unknown sizes last, and zooms the map out", () => {
+    sortBy("size");
+    expect(cardIds()).toEqual(["3", "2", "1"]);
+    expect(screen.getByText("30,000 sq ft")).toBeInTheDocument();
+    expect(screen.getByText(/don.t have a size for are at the end/i)).toBeInTheDocument();
+    expect(lastMapViewProps?.fitAllRequestId).toBe(1);
+  });
+
+  it("recently updated: newest first", () => {
+    sortBy("updated");
+    expect(cardIds()).toEqual(["3", "1", "2"]);
+  });
+
+  it("going back to nearest leaves the map alone", () => {
+    sortBy("size");
+    sortBy("nearest");
+    expect(lastMapViewProps?.fitAllRequestId).toBe(1);
   });
 });

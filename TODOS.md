@@ -17,7 +17,7 @@ Questions for Mike or Christine. When one is answered, write the answer and date
 3. **Do we still want a "submit a new park" form?** The current site has no page for it. Also unknown: where submissions from the old WordPress form went. See P1 "/new-park/ form destination".
 4. **Who writes photo descriptions (alt text)?** About 1,500 migrated photos, roughly 12 hours by hand. The alternative is AI drafts that a person reviews. See P1 "Alt-text strategy for migrated photos".
 5. **Revive or drop the helmet and pads redesign?** On hold since 2026-07-13. See P0 "Consolidate the helmet and pads section".
-6. **Which filter buttons should the homepage have?** Pick 4 to 6. The suggested starting set is Lit, Bowl, Indoor, Free. See P1 "Homepage park-list filters".
+6. **How will we score parks and rate skill level?** Mike wants to sort the homepage by both (2026-12-26). Neither has a database field yet. Needs a scale for each and who sets it. Background: DESIGN.md "Park rating system". Then add them in `src/lib/park-sort.ts`.
 
 ## Do next
 
@@ -125,7 +125,9 @@ Added 2026-07-07 per owner — these must be resolved before launch. Listed as c
 **Context:** Phase 6 D2 chose a single client island that gates the button on `useEffect(() => navigator.geolocation && setSupported(true), [])`. The slot reservation is independent of that gate.
 **Depends on:** Nothing.
 
-### Homepage park-list filters
+### ~~Homepage park-list filters~~ — BUILT 2026-12-26
+**Decided 2026-12-26 (Mike):** Indoor and Concrete are always visible. Obstacles, allowed to ride (skateboards, scooters, bikes) and amenities sit behind "More filters". The set lives in `src/lib/park-facets.ts`. The list also sorts by nearest, largest or recently updated; the last two zoom the map out to every matching park. "Free" was left out because `parks.fee` defaults to false, so it proves nothing.
+
 **What:** A row of toggle chips above the search input on `/` for filtering parks by structured facets: amenities (Lit, Indoor, Restrooms, Parking, Free), surface (Concrete, Wood, Asphalt), obstacles/features (Bowl, Vert, Street, Rails). Click toggles; multi-select AND-filters the list. No dropdowns, no facet counts, no clear-all button — chips toggle themselves.
 **Why:** Free-text + distance-sort exist today; the structured facets in `park_obstacles`/`park_amenities`/`park_riding_surfaces` are invisible. A parent asking "where can I take a 7-year-old after dark" (Lit + not-Vert) has no affordance.
 **Pros:** ~80 LOC. All filterable data already in the schema. Reuses the same filter-then-sort pipeline at `HomeParkList.tsx:113`.

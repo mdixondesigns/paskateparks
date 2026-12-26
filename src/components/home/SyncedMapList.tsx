@@ -15,8 +15,15 @@
 //   │  mapBounds        ← restored 2026-07-06. MapView.onMoveEnd.bounds;  │
 //   │                     null until the map has mounted+fired its first  │
 //   │                     moveend (mobile: null until "Map" tapped once). │
-//   │  visibleParks     ← mapBounds===null ? coordParks :                 │
-//   │                     filterByBbox(coordParks, mapBounds). No-coords  │
+//   │  sort             ← list order. Picking size/updated also fits the  │
+//   │                     map to all matching parks, because the list only│
+//   │                     shows what's in view ("largest" should mean     │
+//   │                     largest overall). Panning then narrows as usual.│
+//   │  activeFacets     ← filter buttons. filteredParks = coordParks with   │
+//   │                     every active facet; feeds BOTH the map pins and │
+//   │                     the list. Toggling never moves the map.         │
+//   │  visibleParks     ← mapBounds===null ? filteredParks :              │
+//   │                     filterByBbox(filteredParks, mapBounds). No-coord│
 //   │                     parks are EXCLUDED (matches the map's own       │
 //   │                     hasCoords behavior) — only 1 park in the live   │
 //   │                     DB lacks coords (see TODOS.md).                 │
@@ -47,12 +54,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { filterByBbox, type LatLngBoundsLike } from "@/lib/bbox-filter";
 import { hasCoords } from "@/lib/has-coords";
+import { filterByFacets, type ParkFacet } from "@/lib/park-facets";
 import type { HomeParkRow, MapParkRow } from "@/lib/park-query";
+import type { ParkSort } from "@/lib/park-sort";
 import { useMapUrlState } from "@/lib/use-map-url-state";
 import { useMediaQuery } from "@/lib/use-media-query";
 
 import { HomeFooter } from "./HomeFooter";
 import { HomeParkList } from "./HomeParkList";
+import { ParkFilters } from "./ParkFilters";
 
 import type { MapMoveEnd } from "@/components/map/MapView";
 
@@ -66,6 +76,9 @@ const DESKTOP_MIN_PX = 1024;
 // Timer-based because Leaflet's flyTo animation fires multiple moveends as
 // it eases toward the target.
 const PROGRAMMATIC_MOVE_WINDOW_MS = 800;
+// The find-me flyTo animates for 1.5s (MapView), so its moveend lands after
+// the default window. Too short here writes the visitor's location to the URL.
+const FIND_ME_MOVE_WINDOW_MS = 2500;
 
 const MapView = dynamic(() => import("@/components/map/MapView").then((m) => m.MapView), {
   ssr: false,
@@ -75,10 +88,18 @@ const MapView = dynamic(() => import("@/components/map/MapView").then((m) => m.M
 // Shared by the bbox-empty override and the persistent partial-filter chip
 // (D4.1, restored 2026-07-06) — same label/handler, only the className varies
 // by context.
-function SeeAllParksButton({ onClick, className }: { onClick: () => void; className: string }) {
+function SeeAllParksButton({
+  onClick,
+  className,
+  label = "See all parks",
+}: {
+  onClick: () => void;
+  className: string;
+  label?: string;
+}) {
   return (
     <button type="button" onClick={onClick} className={className}>
-      See all parks
+      {label}
     </button>
   );
 }
@@ -100,6 +121,8 @@ export function SyncedMapList({ parks }: Props) {
   // re-runs its fit-to-all-parks view when it changes; the effect there
   // guards against the initial 0 value so mounting doesn't spuriously re-fit.
   const [fitAllRequestId, setFitAllRequestId] = useState(0);
+  const [activeFacets, setActiveFacets] = useState<readonly ParkFacet[]>([]);
+  const [sort, setSort] = useState<ParkSort>("nearest");
   const [isListRefreshing, setIsListRefreshing] = useState(false);
   // popupOpenForId: which park's marker has its popup currently displayed.
   // Set by Leaflet's popupopen event, cleared by popupclose. One of the two
@@ -147,13 +170,17 @@ export function SyncedMapList({ parks }: Props) {
   // real bounds object; when mapBounds is null (mobile pre-tap), skip it
   // entirely rather than modifying filterByBbox's contract.
   const coordParks = useMemo(() => parks.filter(hasCoords), [parks]);
+  const filteredParks = useMemo(
+    () => filterByFacets(coordParks, activeFacets),
+    [coordParks, activeFacets],
+  );
 
   // E1 — derive map-eligible parks client-side from the single
-  // getAllParksForHomepage query. Maps over coordParks (not a second
-  // parks.filter(hasCoords) pass) — same source, one filter pass shared.
+  // getAllParksForHomepage query. Same filtered set the list uses, so pins
+  // and cards always agree.
   const mapParks: MapParkRow[] = useMemo(
     () =>
-      coordParks.map((p) => ({
+      filteredParks.map((p) => ({
         id: p.id,
         slug: p.slug,
         name: p.name,
@@ -163,12 +190,12 @@ export function SyncedMapList({ parks }: Props) {
         lng: p.lng,
         heroPhotoPath: p.heroPhotoPath,
       })),
-    [coordParks],
+    [filteredParks],
   );
 
   const visibleParks: HomeParkRow[] = useMemo(
-    () => (mapBounds === null ? coordParks : filterByBbox(coordParks, mapBounds)),
-    [coordParks, mapBounds],
+    () => (mapBounds === null ? filteredParks : filterByBbox(filteredParks, mapBounds)),
+    [filteredParks, mapBounds],
   );
 
   // modalParkId — derived from the URL pathname. When the park-detail
@@ -251,13 +278,13 @@ export function SyncedMapList({ parks }: Props) {
     };
   }, [hoverCapable]);
 
-  const beginProgrammaticMoveWindow = useCallback(() => {
+  const beginProgrammaticMoveWindow = useCallback((ms = PROGRAMMATIC_MOVE_WINDOW_MS) => {
     expectingProgrammaticMoveRef.current = true;
     if (programmaticTimerRef.current) clearTimeout(programmaticTimerRef.current);
     programmaticTimerRef.current = setTimeout(() => {
       expectingProgrammaticMoveRef.current = false;
       programmaticTimerRef.current = null;
-    }, PROGRAMMATIC_MOVE_WINDOW_MS);
+    }, ms);
   }, []);
 
   // Initial mount: open the programmatic-move window so MapView's initial
@@ -297,7 +324,8 @@ export function SyncedMapList({ parks }: Props) {
     (lat: number, lng: number) => {
       // Fly-to is programmatic — suppress the URL write that the moveend
       // would otherwise trigger.
-      beginProgrammaticMoveWindow();
+      beginProgrammaticMoveWindow(FIND_ME_MOVE_WINDOW_MS);
+      setSort("nearest");
       setUserLocation({ lat, lng });
     },
     [beginProgrammaticMoveWindow],
@@ -323,11 +351,35 @@ export function SyncedMapList({ parks }: Props) {
   // moves focus to the list heading — #park-list-heading is always present
   // in the DOM (HomeParkList never unmounts, D5), so no need to wait for a
   // render before focusing it.
-  const handleSeeAll = useCallback(() => {
+  const fitAll = useCallback(() => {
     beginProgrammaticMoveWindow();
     setFitAllRequestId((n) => n + 1);
-    document.getElementById("park-list-heading")?.focus();
   }, [beginProgrammaticMoveWindow]);
+  const handleSeeAll = useCallback(() => {
+    fitAll();
+    document.getElementById("park-list-heading")?.focus();
+  }, [fitAll]);
+
+  const handleSortChange = useCallback(
+    (next: ParkSort) => {
+      setSort(next);
+      if (next !== "nearest") fitAll();
+    },
+    [fitAll],
+  );
+
+  const handleToggleFacet = useCallback((facet: ParkFacet) => {
+    setActiveFacets((prev) =>
+      prev.includes(facet) ? prev.filter((f) => f !== facet) : [...prev, facet],
+    );
+  }, []);
+  // Every button that calls this unmounts with it, so move focus to the
+  // heading (same reason as handleSeeAll; a no-op over the mobile map, where
+  // the heading is hidden).
+  const handleClearFacets = useCallback(() => {
+    setActiveFacets([]);
+    document.getElementById("park-list-heading")?.focus();
+  }, []);
 
   // .list-refreshing transition trigger (Finding 2A, restored 2026-07-06).
   // Keyed on whether the VISIBLE-PARK-ID SET actually changed, not on raw
@@ -373,18 +425,37 @@ export function SyncedMapList({ parks }: Props) {
   // gate: gated on the ORIGINAL parks.length, not coordParks, so a
   // genuinely-empty database still falls through to HomeParkList's own
   // untouched DB-empty branch).
+  const filtering = activeFacets.length > 0;
+  const seeAllLabel = filtering ? "See all matching parks" : "See all parks";
   const emptyOverride =
     parks.length > 0 && visibleParks.length === 0 ? (
-      <div className="mt-4 text-sm">
-        <p>No skateparks in this area. Pan or zoom out to see more.</p>
-        <SeeAllParksButton onClick={handleSeeAll} className="mt-2 underline" />
-      </div>
+      filtering && filteredParks.length === 0 ? (
+        <div className="mt-4 text-sm">
+          <p>No parks match all of these filters.</p>
+          <button type="button" onClick={handleClearFacets} className="mt-2 underline">
+            Clear filters
+          </button>
+        </div>
+      ) : (
+        <div className="mt-4 text-sm">
+          <p>
+            {filtering
+              ? "No matching skateparks in this area. Pan or zoom out to see more."
+              : "No skateparks in this area. Pan or zoom out to see more."}
+          </p>
+          <SeeAllParksButton
+            onClick={handleSeeAll}
+            className="mt-2 underline"
+            label={seeAllLabel}
+          />
+        </div>
+      )
     ) : undefined;
 
   // Only show the persistent chip when PARTIALLY filtered — the bbox-empty
   // override above already renders its own "See all parks" action, so
   // showing both at once would duplicate the affordance.
-  const showSeeAllChip = visibleParks.length > 0 && visibleParks.length < coordParks.length;
+  const showSeeAllChip = visibleParks.length > 0 && visibleParks.length < filteredParks.length;
 
   return (
     <div className="lg:grid lg:h-full lg:grid-cols-[2fr_3fr] lg:gap-0">
@@ -395,7 +466,11 @@ export function SyncedMapList({ parks }: Props) {
         }`}
       >
         {showSeeAllChip ? (
-          <SeeAllParksButton onClick={handleSeeAll} className="mx-4 mt-2 text-xs underline" />
+          <SeeAllParksButton
+            onClick={handleSeeAll}
+            className="mx-4 mt-2 text-xs underline"
+            label={seeAllLabel}
+          />
         ) : null}
         <HomeParkList
           parks={visibleParks}
@@ -403,6 +478,16 @@ export function SyncedMapList({ parks }: Props) {
           mapCenter={mapCenter}
           onLocation={handleLocation}
           emptyStateOverride={emptyOverride}
+          filters={
+            <ParkFilters
+              active={activeFacets}
+              onToggle={handleToggleFacet}
+              onClear={handleClearFacets}
+              className="mt-3"
+            />
+          }
+          sort={sort}
+          onSortChange={handleSortChange}
         />
         <HomeFooter />
       </div>
@@ -434,6 +519,21 @@ export function SyncedMapList({ parks }: Props) {
           >
             ×
           </button>
+        ) : null}
+        {mobileMapOpen ? (
+          // The overlay covers the list, so it carries its own filters + count.
+          // Bottom-anchored: Leaflet's zoom and attribution own the top corners.
+          <div className="absolute inset-x-0 bottom-0 z-[2001] border-t bg-white px-4 py-3 lg:hidden">
+            <ParkFilters
+              active={activeFacets}
+              onToggle={handleToggleFacet}
+              onClear={handleClearFacets}
+            />
+            <p role="status" className="mt-2 text-sm">
+              {visibleParks.length} {filtering ? "matching " : ""}
+              {visibleParks.length === 1 ? "park" : "parks"} in this area
+            </p>
+          </div>
         ) : null}
       </div>
       {!isDesktop && !mobileMapOpen ? (

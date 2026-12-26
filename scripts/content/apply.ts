@@ -166,18 +166,18 @@ async function applyPark(tx: postgres.TransactionSql, p: ParkChange): Promise<Pa
   } else {
     parkId = existing.id;
     action = "updated";
-    if (columns.length > 0) {
-      const sets = columns.map((c, i) => `${c} = $${i + 2}::${castFor(c)}`);
-      if (columns.includes("status")) {
-        // SET expressions see the OLD row, so this compares against the old status.
-        const n = columns.indexOf("status") + 2;
-        sets.push(
-          `status_changed_at = CASE WHEN status IS DISTINCT FROM $${n}::park_status THEN now() ELSE status_changed_at END`,
-        );
-      }
-      sets.push("updated_at = now()");
-      await tx.unsafe(`UPDATE parks SET ${sets.join(", ")} WHERE id = $1`, [parkId, ...values]);
+    // Always runs, even when only obstacles/amenities/etc. changed: updated_at
+    // drives the homepage's "Recently updated" sort.
+    const sets = columns.map((c, i) => `${c} = $${i + 2}::${castFor(c)}`);
+    if (columns.includes("status")) {
+      // SET expressions see the OLD row, so this compares against the old status.
+      const n = columns.indexOf("status") + 2;
+      sets.push(
+        `status_changed_at = CASE WHEN status IS DISTINCT FROM $${n}::park_status THEN now() ELSE status_changed_at END`,
+      );
     }
+    sets.push("updated_at = now()");
+    await tx.unsafe(`UPDATE parks SET ${sets.join(", ")} WHERE id = $1`, [parkId, ...values]);
   }
 
   if (p.obstacles) {

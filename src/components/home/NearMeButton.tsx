@@ -39,21 +39,15 @@ export function NearMeButton({ onLocation, onError }: NearMeButtonProps) {
   // not on unrelated re-renders. Refs (not state) keep the bridge effects from
   // looping on themselves.
   //
-  // Note on the value-equality check below: if the user re-taps and the
-  // browser returns the cached same-coords fix (likely given D10's
-  // maximumAge: 60_000), `geo.location` is a new object reference but the
-  // lat/lng numbers are identical. We skip onLocation in that case because
-  // HomeParkList's sort is idempotent for identical coords — re-firing would
-  // re-run the same Haversine pass with no observable effect.
+  // Compared by reference: each successful tap yields a new `geo.location`
+  // object, so re-tapping from the same spot fires again. That matters since
+  // the map may have moved away (panning, or a sort that zooms out) and the
+  // tap should bring it back.
   const lastLocation = useRef<{ lat: number; lng: number } | null>(null);
   const lastError = useRef<GeoErrorReason | null>(null);
 
   useEffect(() => {
-    if (
-      geo.location &&
-      (lastLocation.current?.lat !== geo.location.lat ||
-        lastLocation.current?.lng !== geo.location.lng)
-    ) {
+    if (geo.location && lastLocation.current !== geo.location) {
       lastLocation.current = geo.location;
       onLocation(geo.location.lat, geo.location.lng);
     }

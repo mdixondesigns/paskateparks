@@ -7,12 +7,11 @@
 //   │   mount → init useEffect (runs once, deps=[]) ──┐                │
 //   │     • L.map(container)                          │                │
 //   │     • L.tileLayer(CARTO Positron).addTo(map)    │                │
-//   │     • for each park → L.marker + bindPopup +    │                │
-//   │                       marker.addTo(map)         │                │
 //   │     • fitBounds(park bbox, padding=40)          │                │
 //   │       └─ degenerate fallback → setView(PA, 7)   │                │
 //   │     • document.body.dataset.mapMounted = "true" │  CMT-3 signal  │
 //   │                                                 ▼                │
+//   │   parks effect → add/remove markers to match the prop           │
 //   │   userLocation effect (prop) → map.flyTo + blue dot              │
 //   │                                                                 │
 //   │   unmount → cleanup → map.remove() + clear data-map-mounted     │
@@ -88,9 +87,12 @@ const TILE_ATTRIBUTION =
 const TILE_MAX_ZOOM = 20;
 const PA_CENTROID: L.LatLngTuple = [40.9, -77.5];
 const PA_DEFAULT_ZOOM = 7;
-// City-level zoom — used both for the geo-grant flyTo target and the degenerate
-// single-park fallback (when fitBounds would produce a NaN bbox).
+// City-level zoom for the degenerate single-park fallback (when fitBounds
+// would produce a NaN bbox).
 const CLOSE_ZOOM = 11;
+// "Find parks near me" zoom. Region-level: on a phone, a typical park has ~11
+// others in view here versus ~3 at zoom 11 (measured 2026-12-26).
+const NEAR_ME_ZOOM = 10;
 const FIT_BOUNDS_PADDING: L.PointTuple = [40, 40];
 // Thumbnail-pin geometry. 40px circle (16px icon-anchor offset so the bottom
 // of the ring sits over the actual lat/lng, matching the default Leaflet
@@ -139,6 +141,8 @@ export interface MapMoveEnd {
 }
 
 export interface MapViewProps {
+  /** Parks to pin. Can change after mount (homepage filter chips): markers
+   *  are added/removed to match, and the view is left where it is. */
   parks: MapPark[];
   /** Optional initial view (lat/lng/zoom) — when present, used instead of the
    *  default fit-bounds-to-all-parks. Wrapper passes this from URL state. */
@@ -251,15 +255,11 @@ export function MapView({
     routerRef.current = router;
   }, [router]);
 
-  // Init effect — runs once. Intentionally empty deps; capturing `parks` by
-  // closure is fine because the homepage is force-static (see
-  // src/app/page.tsx: `export const dynamic = "force-static"`). Parks
-  // won't change between mount and unmount; webhook revalidation triggers a
-  // fresh build, which means a fresh page load + remount. If that route
-  // config ever changes (e.g., switching to ISR), revisit this — the stale
-  // closure on `parks` would silently render the wrong pin set.
+  // Init effect — runs once. Intentionally empty deps: `parks` is only read
+  // here for the initial fit. The parks effect below owns the markers.
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
+    const markers = markersByParkIdRef.current;
 
     const map = L.map(containerRef.current, {
       scrollWheelZoom: true,
@@ -287,35 +287,6 @@ export function MapView({
       document.body.dataset.mapMounted = "true";
     });
     tileLayer.addTo(map);
-
-    for (const park of parks) {
-      // Parks with a hero photo get a thumbnail-circle divIcon; stub parks
-      // (no photo yet) fall back to the default Leaflet pin.
-      const marker = park.heroPhotoPath
-        ? L.marker([park.lat, park.lng], {
-            icon: buildThumbIcon(L, park.heroPhotoPath, park.name),
-          })
-        : L.marker([park.lat, park.lng]);
-      // Lazy popup: the factory runs on first open, not at marker creation.
-      // autoPan: false — Leaflet's default is to slide the map so the popup
-      // stays on-screen. That moveend re-enters handleMoveEnd → updates
-      // mapCenter → re-sorts the list → cards layout-shift under a stationary
-      // cursor → pointerover fires → openPopup again → infinite stutter.
-      // With autoPan off, popups near the map edge may clip slightly;
-      // acceptable tradeoff for stability.
-      marker.bindPopup(
-        () =>
-          buildPopupNode(park, (href) => {
-            routerRef.current.push(href);
-          }),
-        { autoPan: false },
-      );
-      marker.on("popupopen", () => onPopupOpenRef.current?.(park.id));
-      marker.on("popupclose", () => onPopupCloseRef.current?.(park.id));
-      marker.addTo(map);
-      markersByParkIdRef.current.set(park.id, marker);
-      parkIdByMarkerRef.current.set(marker, park.id);
-    }
 
     // moveend feeds the wrapper center+zoom for mapCenter-based list sort
     // and the debounced URL write. We DON'T try to detect "was this user-
@@ -356,11 +327,54 @@ export function MapView({
     return () => {
       map.remove();
       mapRef.current = null;
-      markersByParkIdRef.current.clear();
+      markers.clear();
       delete document.body.dataset.mapMounted;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- init runs once; see comment above
   }, []);
+
+  // parks effect — sync markers to the prop. Must stay after the init effect
+  // so the map exists on first run. Only the difference is touched, so pins
+  // that survive a filter change keep their DOM node (and loaded thumbnail).
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const wanted = new Set(parks.map((p) => p.id));
+    for (const [id, marker] of markersByParkIdRef.current) {
+      if (wanted.has(id)) continue;
+      marker.remove(); // also closes its popup, firing popupclose
+      markersByParkIdRef.current.delete(id);
+    }
+    for (const park of parks) {
+      if (markersByParkIdRef.current.has(park.id)) continue;
+      // Parks with a hero photo get a thumbnail-circle divIcon; stub parks
+      // (no photo yet) fall back to the default Leaflet pin.
+      const marker = park.heroPhotoPath
+        ? L.marker([park.lat, park.lng], {
+            icon: buildThumbIcon(L, park.heroPhotoPath, park.name),
+          })
+        : L.marker([park.lat, park.lng]);
+      // Lazy popup: the factory runs on first open, not at marker creation.
+      // autoPan: false — Leaflet's default is to slide the map so the popup
+      // stays on-screen. That moveend re-enters handleMoveEnd → updates
+      // mapCenter → re-sorts the list → cards layout-shift under a stationary
+      // cursor → pointerover fires → openPopup again → infinite stutter.
+      // With autoPan off, popups near the map edge may clip slightly;
+      // acceptable tradeoff for stability.
+      marker.bindPopup(
+        () =>
+          buildPopupNode(park, (href) => {
+            routerRef.current.push(href);
+          }),
+        { autoPan: false },
+      );
+      marker.on("popupopen", () => onPopupOpenRef.current?.(park.id));
+      marker.on("popupclose", () => onPopupCloseRef.current?.(park.id));
+      marker.addTo(map);
+      markersByParkIdRef.current.set(park.id, marker);
+      parkIdByMarkerRef.current.set(marker, park.id);
+    }
+  }, [parks]);
 
   // userLocation effect — fly to the user and drop/move a blue dot marker.
   // Driven entirely by the prop; the parent owns the useGeolocation hook so
@@ -396,7 +410,7 @@ export function MapView({
         interactive: false,
       }).addTo(map);
     }
-    map.flyTo(latlng, CLOSE_ZOOM, { duration: 1.5 });
+    map.flyTo(latlng, NEAR_ME_ZOOM, { duration: 1.5 });
   }, [userLocation]);
 
   // selectedParkId effect — marker-click target. Open the popup directly
@@ -435,7 +449,7 @@ export function MapView({
     const map = mapRef.current;
     if (!map) return;
     fitAllParks(map, parks);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- parks is stable (force-static), same rationale as the init effect
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a filter change alone must not move the map
   }, [fitAllRequestId]);
 
   return (

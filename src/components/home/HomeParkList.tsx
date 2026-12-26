@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { NearbyCard, type NearbyCardItem } from "@/components/park/NearbyCard";
 import { findNearby } from "@/lib/nearby";
 import type { HomeParkRow } from "@/lib/park-query";
+import { SORT_OPTIONS, sortParks, type ParkSort } from "@/lib/park-sort";
 
 import { NearMeButton, type GeoErrorReason } from "./NearMeButton";
 
@@ -18,6 +19,7 @@ import { NearMeButton, type GeoErrorReason } from "./NearMeButton";
 //   userLocation | mapCenter | -   ─┘
 //                                       │
 //   filtered                            │  Sort precedence:
+//   sort (nearest | size | updated) ────┤    size/updated → sortParks(filtered)
 //   userLocation, mapCenter ────────────┴─►  userLocation → byDistance(filtered, userLocation)
 //                                            mapCenter    → byDistance(filtered, mapCenter)
 //                                            -            → alphabetical (already alpha from server)
@@ -57,6 +59,12 @@ interface Props {
    *  mounted at all times (never unmounted for bbox-emptiness) so its
    *  internal filter/geoError state survives every pan. */
   emptyStateOverride?: ReactNode;
+  /** Filter buttons, rendered above the search input. SyncedMapList owns
+   *  their state because they filter the map pins too. */
+  filters?: ReactNode;
+  /** Owned by SyncedMapList because changing it also zooms the map out. */
+  sort?: ParkSort;
+  onSortChange?: (sort: ParkSort) => void;
 }
 
 function matchesFilter(park: HomeParkRow, q: string): boolean {
@@ -94,7 +102,7 @@ function pluralize(n: number, noun: string): string {
 // distance from map center isn't useful info per-card).
 function toCardItem(
   p: HomeParkRow,
-  extras: { distanceMiles?: number; priority?: boolean } = {},
+  extras: { distanceMiles?: number; detail?: string; priority?: boolean } = {},
 ): NearbyCardItem {
   return {
     id: p.id,
@@ -104,6 +112,7 @@ function toCardItem(
     href: `/park/${p.slug}`,
     thumbStoragePath: p.heroPhotoPath,
     ...(extras.distanceMiles !== undefined ? { distanceMiles: extras.distanceMiles } : {}),
+    ...(extras.detail ? { detail: extras.detail } : {}),
     ...(extras.priority ? { priority: true } : {}),
   };
 }
@@ -115,6 +124,9 @@ export function HomeParkList({
   onLocation,
   onError,
   emptyStateOverride,
+  filters,
+  sort = "nearest",
+  onSortChange,
 }: Props) {
   const [filter, setFilter] = useState("");
   const [geoError, setGeoError] = useState<GeoErrorReason | null>(null);
@@ -154,6 +166,18 @@ export function HomeParkList({
   const items = useMemo<NearbyCardItem[]>(() => {
     const filtered = parks.filter((p) => matchesFilter(p, filter));
 
+    if (sort !== "nearest") {
+      return sortParks(filtered, sort).map((p, idx) =>
+        toCardItem(p, {
+          detail:
+            sort === "size" && p.squareFootage
+              ? `${p.squareFootage.toLocaleString("en-US")} sq ft`
+              : undefined,
+          priority: idx < ABOVE_FOLD_PRIORITY_COUNT,
+        }),
+      );
+    }
+
     // Sort origin precedence: userLocation > mapCenter > alphabetical.
     const sortOrigin = userLocation ?? mapCenter ?? null;
     if (sortOrigin) {
@@ -184,10 +208,11 @@ export function HomeParkList({
 
     // Alphabetical (default). First 3 above-the-fold cards get LCP priority.
     return filtered.map((p, idx) => toCardItem(p, { priority: idx < ABOVE_FOLD_PRIORITY_COUNT }));
-  }, [parks, filter, userLocation, mapCenter]);
+  }, [parks, filter, sort, userLocation, mapCenter]);
 
   const countLabel = pluralize(items.length, "park");
-  const status: string = userLocation
+  const nearestToUser = Boolean(userLocation) && sort === "nearest";
+  const status: string = nearestToUser
     ? `Showing ${countLabel} nearest to you${filter ? ` matching "${filter}"` : ""}.`
     : filter
       ? `Showing ${countLabel} matching "${filter}".`
@@ -203,8 +228,10 @@ export function HomeParkList({
         tabIndex={-1}
         className="text-xs font-bold tracking-wider uppercase"
       >
-        {userLocation ? "Nearest to you" : "All Pennsylvania skateparks"}
+        {nearestToUser ? "Nearest to you" : "All Pennsylvania skateparks"}
       </h2>
+
+      {filters}
 
       <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
         <label className="flex-1">
@@ -220,11 +247,34 @@ export function HomeParkList({
         <NearMeButton onLocation={handleLocation} onError={handleGeoError} />
       </div>
 
-      {/* P1-A: announce sort/filter state changes. aria-live=polite so it
-          doesn't interrupt the user mid-typing. */}
-      <div role="status" aria-live="polite" className={status ? "mt-2 text-sm" : "sr-only"}>
-        {status}
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        {/* P1-A: announce sort/filter state changes. aria-live=polite so it
+            doesn't interrupt the user mid-typing. */}
+        <div role="status" aria-live="polite" className="text-sm">
+          {status}
+        </div>
+        {onSortChange ? (
+          <label className="flex items-center gap-2 text-sm">
+            Sort by
+            <select
+              value={sort}
+              onChange={(e) => onSortChange(e.target.value as ParkSort)}
+              className="min-h-11 rounded border bg-white px-2 text-sm font-bold"
+            >
+              {SORT_OPTIONS.map(({ id, label }) => (
+                <option key={id} value={id}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
       </div>
+      {sort === "size" && items.some((i) => !i.detail) ? (
+        <p className="mt-1 text-sm text-neutral-600">
+          Parks we don&rsquo;t have a size for are at the end.
+        </p>
+      ) : null}
 
       {geoError ? (
         <p className="mt-2 text-sm" role="alert">
