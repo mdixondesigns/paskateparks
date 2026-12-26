@@ -47,16 +47,21 @@ export async function googleSignInAction(): Promise<void> {
   redirect(data.url);
 }
 
+const EMAIL_ERRORS: Record<string, string> = {
+  over_email_send_rate_limit: "wait",
+  captcha_failed: "captcha",
+};
+
 export async function emailSignInAction(formData: FormData): Promise<void> {
   const email = String(formData.get("email") ?? "").trim();
+  // Supabase checks this when its CAPTCHA protection is on. See EmailSubmit.tsx.
+  const captchaToken = String(formData.get("captcha") ?? "") || undefined;
 
   const supabase = await createClient();
   // Creates the account if there isn't one. New and returning people get the
   // same response, so this never reveals who has an account.
-  const { error } = await supabase.auth.signInWithOtp({ email });
-  if (error) {
-    redirect(`/login?error=${error.code === "over_email_send_rate_limit" ? "wait" : "email"}`);
-  }
+  const { error } = await supabase.auth.signInWithOtp({ email, options: { captchaToken } });
+  if (error) redirect(`/login?error=${EMAIL_ERRORS[error.code ?? ""] ?? "email"}`);
 
   // Remembered for the code form. A cookie, not the URL: page URLs go to
   // Google Analytics.

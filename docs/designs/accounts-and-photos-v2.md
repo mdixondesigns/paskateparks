@@ -37,6 +37,7 @@ The recommendations below are the working defaults. Item 1 still needs a check b
 - "Continue with Google" and "Email me a link" replace the password form.
 - The email has a link and a code. The code covers people whose link opens in a different browser.
 - The link opens a page with a "Finish signing in" button. Some email scanners open links automatically, which would otherwise use up a one-time link.
+- A Cloudflare Turnstile CAPTCHA guards "Email me a link". Bots used the old sign-up, and each fake account can mean an email to a stranger. Supabase checks the CAPTCHA, so skipping the page doesn't help them.
 - A one-time welcome step asks for a display name, parent / skater / both (optional), and confirmation that they are 13 or older. It doesn't suggest the full name from Google, because display names will be public.
 - Accounts from July still work: signing in with the same email reaches the same account. They see the welcome step once.
 
@@ -44,14 +45,16 @@ The recommendations below are the working defaults. Item 1 still needs a check b
 
 ### Setup before this goes live
 
-Do these in order. Steps 1 to 4 must be done before the code is merged.
+Do these in order. Steps 1 to 4 and step 6 must be done before the code is merged.
 
 1. **Database:** run `pnpm db:migrate` against staging and production (adds `0009_profile_onboarding.sql`).
 2. **Google Cloud:** create an OAuth client of type "Web application". Its authorized redirect URI is `https://<project-ref>.supabase.co/auth/v1/callback`.
 3. **Supabase, Authentication, Providers:** turn on Google and paste in the client ID and secret. Keep "Confirm email" on.
 4. **Supabase, Authentication, URL configuration:** the Site URL must be `https://paskateparks.com`. Add `https://paskateparks.com/auth/callback` to the redirect URLs.
 5. **Supabase, Authentication, Email templates:** paste `supabase/templates/sign-in.html` into both "Confirm signup" and "Magic link". Subject: "Your Pennsylvania Skateparks sign-in link". Do this right after merging, because the live site still uses the old confirmation email until then.
-6. **Test on the live site:** sign in at `/login` with Google, with an emailed link, and with a code.
+6. **Cloudflare Turnstile (free):** before merging, add a widget for `paskateparks.com`. Put its keys in Vercel as `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`, for Production only.
+7. **Supabase, Authentication, Attack Protection:** after deploying, turn on CAPTCHA protection, choose Turnstile and paste the same secret key. Until this is on, the box shows but nothing checks it. If "Allow new users to sign up" was turned off to stop the bots, turn it back on only after this.
+8. **Test on the live site:** sign in at `/login` with Google, with an emailed link, and with a code.
 
 Emailed links always open the Site URL. On a Vercel preview, use the code.
 
@@ -112,7 +115,7 @@ Do these after the sign-in setup steps in phase 1.
 
 1. **Database:** run `pnpm db:migrate` against staging and production before merging (adds `0010_visitor_contributions.sql` and `0011_trusted_notes.sql`).
 2. **Vercel:** check that `SUPABASE_SECRET_KEY` is set for Production.
-3. **Cloudflare Turnstile (free):** add a widget for `paskateparks.com`. Put its keys in Vercel as `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`. The real CAPTCHA hasn't been tested yet, only a stand-in.
+3. **Cloudflare Turnstile:** uses the same keys as sign-in (phase 1, step 6). The real CAPTCHA hasn't been tested on uploads yet, only a stand-in.
 4. **GitHub, Settings, Secrets and variables, Actions, Variables:** set `PHOTO_UPLOADS` to `on`. This starts the daily job.
 5. **Test on the live site** with the direct link, `/park/<slug>/photos`, including from an iPhone.
 6. **Launch:** set `NEXT_PUBLIC_COMMUNITY` to `1` in Vercel and redeploy. This shows "Sign in", "Add photos" and the amenity links to everyone.

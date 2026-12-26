@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { codeSignInAction, emailSignInAction, googleSignInAction } from "./actions";
+import { EmailSubmit } from "./EmailSubmit";
 
 // Never show raw Supabase errors: they can reveal whether an account exists.
 const ERROR_COPY: Record<string, string> = {
   email: "We couldn't send that email. Check the address and try again.",
   wait: "We just sent an email. Wait a minute, then try again.",
+  captcha: "We couldn't confirm you're not a robot. Try again, or continue with Google.",
   code: "That code didn't work. Check it, or start over to get a new one.",
   expired: "That sign-in link is expired or already used. Enter your email to get a new one.",
   google: "Google sign-in didn't finish. Try again, or use your email.",
@@ -33,7 +35,7 @@ const primaryClass =
   "min-h-11 w-full rounded-lg bg-black px-4 py-2.5 font-bold text-white hover:bg-neutral-800";
 
 // One page for new and returning people: signing in creates the account.
-// Server component + server actions, zero client JS.
+// Server component + server actions. The CAPTCHA is the only client JS.
 export default async function LoginPage({ searchParams }: LoginPageProps) {
   const params = await searchParams;
   const error = errorCopy(params.error);
@@ -117,9 +119,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
             className={inputClass}
           />
         </div>
-        <button type="submit" className={primaryClass}>
-          Email me a link
-        </button>
+        <EmailSubmit className={primaryClass} />
       </form>
 
       <p className="mt-6 text-sm text-neutral-600">

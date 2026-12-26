@@ -149,8 +149,8 @@ export default function PrivacyPage() {
             Google&rdquo;.
           </li>
           <li>
-            <strong>Cloudflare</strong> &mdash; checks that you&rsquo;re not a robot, only if a new
-            account adds many photos in a day.
+            <strong>Cloudflare</strong> &mdash; checks that you&rsquo;re not a robot when you open
+            the sign-in page, or if a new account adds many photos in a day.
           </li>
           <li>
             <strong>Google Analytics</strong> &mdash; anonymous visit statistics (see Cookies &amp;

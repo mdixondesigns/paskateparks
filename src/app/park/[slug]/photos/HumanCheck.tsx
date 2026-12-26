@@ -3,36 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { CONTACT_EMAIL } from "@/lib/photos";
-
-interface Turnstile {
-  render(
-    el: HTMLElement,
-    options: { sitekey: string; callback(token: string): void; "error-callback"(): void },
-  ): string;
-  remove(id: string): void;
-}
-declare global {
-  interface Window {
-    turnstile?: Turnstile;
-  }
-}
-
-const SCRIPT = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-
-let loading: Promise<void> | undefined;
-function load(): Promise<void> {
-  loading ??= new Promise((resolve, reject) => {
-    const script = document.createElement("script");
-    script.src = SCRIPT;
-    script.onload = () => resolve();
-    script.onerror = () => {
-      loading = undefined; // so the next attempt can retry
-      reject(new Error("Turnstile did not load"));
-    };
-    document.head.append(script);
-  });
-  return loading;
-}
+import { loadTurnstile } from "@/lib/turnstile-browser";
 
 /** Cloudflare's "are you human" box. Loaded only when someone needs it. */
 export function HumanCheck({ onPass }: { onPass: () => void }) {
@@ -47,7 +18,7 @@ export function HumanCheck({ onPass }: { onPass: () => void }) {
   useEffect(() => {
     let widget: string | undefined;
     let gone = false;
-    load()
+    loadTurnstile()
       .then(() => {
         if (gone || !box.current || !window.turnstile) return;
         widget = window.turnstile.render(box.current, {
