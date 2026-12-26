@@ -17,6 +17,7 @@ import {
   shops,
   type obstacleType,
 } from "@/db/schema";
+import { facetsFor, type ParkFacet } from "@/lib/park-facets";
 
 type ObstacleType = (typeof obstacleType.enumValues)[number];
 
@@ -271,6 +272,11 @@ export interface HomeParkRow {
   lat: number | null;
   lng: number | null;
   heroPhotoPath: string | null;
+  /** Homepage filters this park matches — see park-facets.ts. */
+  facets: ParkFacet[];
+  squareFootage: number | null;
+  /** ISO timestamp. */
+  updatedAt: string;
 }
 
 // Soft tripwire — TODOS.md P2 ("Homepage scaling breakpoint"). At ~7KB/park
@@ -295,6 +301,12 @@ export async function getAllParksForHomepage(): Promise<HomeParkRow[]> {
       state: parks.state,
       lat: parks.lat,
       lng: parks.lng,
+      parkType: parks.parkType,
+      allowsSkateboards: parks.allowsSkateboards,
+      allowsScooters: parks.allowsScooters,
+      allowsBikes: parks.allowsBikes,
+      squareFootage: parks.squareFootage,
+      updatedAt: parks.updatedAt,
     })
     .from(parks)
     .where(eq(parks.status, "open"))
@@ -307,8 +319,36 @@ export async function getAllParksForHomepage(): Promise<HomeParkRow[]> {
     );
   }
 
-  const heroPhotos = await getHeroPhotoFor(rows.map((r) => r.id));
-  return rows.map((r) => ({ ...r, heroPhotoPath: heroPhotos.get(r.id) ?? null }));
+  const [heroPhotos, amenityRows, obstacleRows, surfaceRows] = await Promise.all([
+    getHeroPhotoFor(rows.map((r) => r.id)),
+    db
+      .select({ parkId: parkAmenities.parkId, type: parkAmenities.type })
+      .from(parkAmenities)
+      .where(eq(parkAmenities.present, true)),
+    db.select().from(parkObstacles),
+    db.select().from(parkRidingSurfaces),
+  ]);
+
+  // Listed field by field: this object is serialized to every visitor.
+  return rows.map((r) => ({
+    id: r.id,
+    slug: r.slug,
+    name: r.name,
+    alias: r.alias,
+    city: r.city,
+    state: r.state,
+    lat: r.lat,
+    lng: r.lng,
+    heroPhotoPath: heroPhotos.get(r.id) ?? null,
+    facets: facetsFor({
+      ...r,
+      surfaces: surfaceRows.filter((s) => s.parkId === r.id).map((s) => s.surface),
+      amenities: amenityRows.filter((a) => a.parkId === r.id).map((a) => a.type),
+      obstacles: obstacleRows.filter((o) => o.parkId === r.id).map((o) => o.obstacle),
+    }),
+    squareFootage: r.squareFootage,
+    updatedAt: r.updatedAt.toISOString(),
+  }));
 }
 
 // ── Phase 8 — Taxonomy archives ─────────────────────────────────────────────

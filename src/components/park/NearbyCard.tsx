@@ -21,6 +21,8 @@ export interface NearbyCardItem {
    * no origin to measure from. When undefined, the distance pill is omitted.
    */
   distanceMiles?: number;
+  /** Extra fact shown on the right, e.g. "12,000 sq ft" when sorted by size. */
+  detail?: string;
   href?: string | null;
   thumbStoragePath?: string | null;
   /**
@@ -63,6 +65,7 @@ export function NearbyCard({ item }: Props) {
         <p className="font-semibold">{item.name}</p>
         {location ? <p className="text-sm">{location}</p> : null}
       </div>
+      {item.detail ? <p className="text-sm tabular-nums">{item.detail}</p> : null}
       {item.distanceMiles !== undefined ? (
         <p
           className="text-sm tabular-nums"

@@ -186,7 +186,7 @@ describe("resolvePaths — parks DELETE", () => {
 });
 
 describe("resolvePaths — park_obstacles", () => {
-  it("INSERT revalidates /park/<resolved> and /obstacle/<new>", async () => {
+  it("INSERT revalidates /park/<resolved>, /obstacle/<new> and / (homepage filters)", async () => {
     const db = fakeDb({ park: { slug: "fdr", county: "Philadelphia" } });
     const payload: WebhookPayload = {
       type: "INSERT",
@@ -194,6 +194,7 @@ describe("resolvePaths — park_obstacles", () => {
       record: { park_id: 13, obstacle: "pool_bowl" },
     };
     const result = await resolvePaths(payload, db);
+    expect(result.paths).toContain("/");
     expect(result.paths).toContain("/park/fdr");
     expect(result.paths).toContain("/obstacle/pool-bowl");
   });
@@ -275,7 +276,18 @@ describe("resolvePaths — other child tables", () => {
     expect(result.paths).toEqual(["/park/fdr"]);
   });
 
-  it("park_amenities revalidates ONLY /park/<slug>", async () => {
+  it("park_riding_surfaces revalidates /park/<slug> and / (homepage filters)", async () => {
+    const db = fakeDb({ park: { slug: "x", county: "Bucks" } });
+    const payload: WebhookPayload = {
+      type: "INSERT",
+      table: "park_riding_surfaces",
+      record: { park_id: 1, surface: "concrete" },
+    };
+    const result = await resolvePaths(payload, db);
+    expect(result.paths).toEqual(["/park/x", "/"]);
+  });
+
+  it("park_amenities revalidates /park/<slug> and / (homepage filters)", async () => {
     const db = fakeDb({ park: { slug: "x", county: "Bucks" } });
     const payload: WebhookPayload = {
       type: "UPDATE",
@@ -284,7 +296,7 @@ describe("resolvePaths — other child tables", () => {
       old_record: { park_id: 1, type: "bathroom", present: false },
     };
     const result = await resolvePaths(payload, db);
-    expect(result.paths).toEqual(["/park/x"]);
+    expect(result.paths).toEqual(["/park/x", "/"]);
   });
 
   it("park_renovations works via park_id (serial PK FULL-replicated)", async () => {

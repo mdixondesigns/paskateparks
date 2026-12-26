@@ -86,6 +86,7 @@ const { mapInstance, tileLayerInstance, createdMarkers, L } = vi.hoisted(() => {
     openPopup: ReturnType<typeof vi.fn>;
     addTo: ReturnType<typeof vi.fn>;
     setLatLng: ReturnType<typeof vi.fn>;
+    remove: ReturnType<typeof vi.fn>;
     __fire: (event: string, ...args: unknown[]) => void;
   }> = [];
   return {
@@ -107,6 +108,7 @@ const { mapInstance, tileLayerInstance, createdMarkers, L } = vi.hoisted(() => {
           openPopup: vi.fn<AnyFn>(),
           addTo: vi.fn<AnyFn>(),
           setLatLng: vi.fn<AnyFn>(),
+          remove: vi.fn<AnyFn>(),
           __fire: (event: string, ...args: unknown[]) => {
             const list = handlers.get(event) ?? [];
             for (const cb of list) cb(...args);
@@ -492,7 +494,7 @@ describe("MapView — userLocation prop (Plan A — lifted from MapView to Synce
     const { rerender } = render(<MapView parks={PA_PARKS} userLocation={null} />);
     expect(L.marker).toHaveBeenCalledTimes(PA_PARKS.length);
     rerender(<MapView parks={PA_PARKS} userLocation={{ lat: 40.45, lng: -79.99 }} />);
-    expect(mapInstance.flyTo).toHaveBeenCalledWith([40.45, -79.99], 11, { duration: 1.5 });
+    expect(mapInstance.flyTo).toHaveBeenCalledWith([40.45, -79.99], 10, { duration: 1.5 });
     // One extra marker created — the blue dot.
     expect(L.marker).toHaveBeenCalledTimes(PA_PARKS.length + 1);
     // The dot's options carry the user-location-marker className via divIcon.
@@ -514,7 +516,7 @@ describe("MapView — userLocation prop (Plan A — lifted from MapView to Synce
     const dotMarker = createdMarkers[createdMarkers.length - 1];
     expect(dotMarker?.setLatLng).toHaveBeenCalledWith([39.95, -75.16]);
     // flyTo fires again for the new location.
-    expect(mapInstance.flyTo).toHaveBeenLastCalledWith([39.95, -75.16], 11, { duration: 1.5 });
+    expect(mapInstance.flyTo).toHaveBeenLastCalledWith([39.95, -75.16], 10, { duration: 1.5 });
   });
 
   it("removes the dot when userLocation transitions back to null", () => {
@@ -564,6 +566,38 @@ describe("MapView — hoveredParkId opens popup", () => {
   it("non-existent hoveredParkId is a no-op (defensive)", () => {
     render(<MapView parks={PA_PARKS} hoveredParkId={9999} />);
     for (const m of createdMarkers) expect(m.openPopup).not.toHaveBeenCalled();
+  });
+});
+
+describe("MapView — parks prop changes (homepage filters)", () => {
+  it("removes only the pins that drop out, and never moves the map", () => {
+    const { rerender } = render(<MapView parks={PA_PARKS} />);
+    mapInstance.fitBounds.mockClear();
+    rerender(<MapView parks={[PA_PARKS[0]!]} />);
+    expect(createdMarkers[0]!.remove).not.toHaveBeenCalled();
+    expect(createdMarkers[1]!.remove).toHaveBeenCalledOnce();
+    expect(createdMarkers[2]!.remove).toHaveBeenCalledOnce();
+    expect(createdMarkers).toHaveLength(PA_PARKS.length); // survivor not rebuilt
+    expect(mapInstance.fitBounds).not.toHaveBeenCalled();
+    expect(mapInstance.setView).not.toHaveBeenCalled();
+  });
+
+  it("puts pins back when the filter is cleared, and hover works on them", () => {
+    const { rerender } = render(<MapView parks={[PA_PARKS[0]!]} />);
+    rerender(<MapView parks={PA_PARKS} />);
+    expect(createdMarkers).toHaveLength(PA_PARKS.length);
+    rerender(<MapView parks={PA_PARKS} hoveredParkId={2} />);
+    expect(createdMarkers[1]!.openPopup).toHaveBeenCalledOnce();
+  });
+
+  it("fitAllRequestId fits to the current (filtered) parks", () => {
+    const { rerender } = render(<MapView parks={PA_PARKS} fitAllRequestId={0} />);
+    mapInstance.fitBounds.mockClear();
+    rerender(<MapView parks={[PA_PARKS[0]!, PA_PARKS[2]!]} fitAllRequestId={1} />);
+    expect(mapInstance.fitBounds.mock.calls[0]?.[0]).toEqual([
+      [39.91, -75.18],
+      [39.97, -75.16],
+    ]);
   });
 });
 
