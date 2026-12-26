@@ -4,6 +4,8 @@ Drafted 2026-12-26. Status: direction approved by Mike 2026-12-26, phase 1 (sign
 
 **The first release:** someone opens a park with no photos, taps "Add photos", signs in with Google or an emailed link, and uploads. You approve the photo and it appears on the park page with their name on it.
 
+**Where it's heading:** each park page belongs to the people who skate there. See [The bigger idea](#the-bigger-idea-locals-run-their-park).
+
 ## Where things stand
 
 - **Accounts already exist, but are hidden.** Email and password sign-up, a display name and an account page were built in July. The "Sign in" link was hidden because an account did nothing.
@@ -82,7 +84,7 @@ Emailed links always open the Site URL. On a Vercel preview, use the code.
 
 - **Favorites and wish list:** "Been here" and "Want to go" buttons, with both lists on the account page.
 - **Suggested edits linked to accounts:** signed-in people get credit. Anonymous suggestions stay open, because they are already useful.
-- **Trusted uploaders:** after 5 approved photos, uploads go live immediately and you check them afterward. Turn this on only if approving becomes a chore.
+- **Trusted uploaders:** after 5 approved photos, uploads go live immediately and you check them afterward. This is the first step toward locals running their own park page.
 
 ## Phase 4: reviews and scores
 
@@ -91,7 +93,63 @@ Hold this until there are regular contributors. Mike also wants to sort parks by
 - One review per person per park, labeled parent, skater or both.
 - Show parent and skater ratings separately, with a minimum number of reviews before a score appears.
 
-**Later ideas:** supporting proposed parks, alerts when a favorite park changes, a contributor leaderboard, local meetups.
+## The bigger idea: locals run their park
+
+Added 2026-12-26 from a conversation with Mike. This is direction, not a build spec. It comes after photo uploads.
+
+### What Mike wants
+
+- **Hand the space over.** Uploading photos shouldn't feel like free labor for the site. The local scene decides what its park page shows, in the spirit of Wikipedia.
+- **Pride in a home park.** People can choose to say publicly "this is where I skate" and get recognition for it.
+- **Prove it by being there.** To represent a park, you check in from your phone while you're at it.
+- **Earn trust, like Reddit karma.** People who contribute and follow the rules unlock badges and more control.
+- **Open to every park from day one.** No pilot parks and no hand-picked owners. A tiny park with 12 regulars may care more than a famous one.
+- **No formal crews in the system.** Big parks have many groups, and the site shouldn't choose between them.
+- **Built to grow.** If it works in Pennsylvania, other states could use it.
+
+### How it could work `[proposed]`
+
+| Level | How you get there | What you can do |
+|---|---|---|
+| New | Create an account | Upload photos and suggest edits, all reviewed first |
+| Trusted | Several approved contributions | Photos go live right away |
+| Local at a park | Trusted, plus check-ins at that park on a few different days | Edit that park's page, choose its lead photo, review newcomers' photos |
+
+- **Local status is per park**, and any number of people can have it.
+- **Every change is recorded and can be undone.** Open editing depends on this.
+- **The owner can always step in:** undo a change, lock a page or remove someone's local status.
+- **Karma comes from accepted contributions**, not from the number submitted, so spam earns nothing.
+
+### Check-ins `[proposed]`
+
+- The phone shares its location once, when someone taps "Check in". The site compares it with the park's map pin.
+- Save only the person, park and date. Never save the coordinates.
+- Location can be faked. Needing several different days makes that harder, but not impossible.
+- **Teen safety:** never show who is at a park now, or when someone usually goes. Home park and badges stay private unless the person makes them public.
+- The privacy page promises that location never leaves the browser. It must change before check-ins launch.
+- Check the map pins first, especially at large parks. A wrong pin would block real locals.
+
+### More ideas to explore
+
+- A park feed with recent clips, session photos and news such as "the lights are broken"
+- Footage from a park's Instagram account
+- Trick competitions and challenges hosted by locals
+- Check-in leaderboards, designed around the teen safety rule above
+- Local shops sponsoring a park page
+- Page design choices for locals
+- A note to the owner when a quiet park suddenly gets active
+
+### What has to be solved first
+
+1. **Two ways of editing would collide.** Park details are now changed through content changesets that start from the staging copy. An edit made by a local on the live site could be overwritten. Community editing needs one source of truth.
+2. **Disagreements.** Decide what happens when locals undo each other's changes.
+3. **The numbers.** How many contributions and check-ins each level needs, and how close counts as "at the park".
+
+### What this means for photo uploads
+
+Build phase 2 as planned. Approval by the owner is the starting point, not the permanent setup. Keep a record of who submitted each photo and whether it was approved, so early contributors get credit when karma arrives.
+
+**Other later ideas:** supporting proposed parks, alerts when a favorite park changes, local meetups.
 
 ## How we'll know it's working
 
