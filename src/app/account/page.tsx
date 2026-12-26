@@ -6,6 +6,8 @@ import { DISPLAY_NAME_MAX, FALLBACK_DISPLAY_NAME, parseDisplayName } from "@/lib
 import { createClient } from "@/lib/supabase/server";
 
 import { signOutAction } from "../login/actions";
+import { MyNotes } from "./MyNotes";
+import { MyPhotos } from "./MyPhotos";
 
 // /account — display-name edit + sign out. The proxy already redirects
 // signed-out visitors to /login (src/proxy.ts branch 4); the getClaims()
@@ -141,6 +143,9 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
           Save
         </button>
       </form>
+
+      <MyPhotos userId={userId} />
+      <MyNotes userId={userId} />
 
       <form action={signOutAction} className="mt-8 border-t border-neutral-200 pt-6">
         <button

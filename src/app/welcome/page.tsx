@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 
 import { signOutAction } from "@/app/login/actions";
 import { DISPLAY_NAME_MAX, FALLBACK_DISPLAY_NAME, parseDisplayName } from "@/lib/display-name";
+import { afterSignIn } from "@/app/login/after-sign-in";
 import { createClient } from "@/lib/supabase/server";
 
 // One-time step after the first sign-in. /account sends people here until
@@ -48,7 +49,7 @@ async function welcomeAction(formData: FormData): Promise<void> {
 
   // The header avatar reads the name from the session (NavLinks.tsx).
   await supabase.auth.updateUser({ data: { display_name: displayName } });
-  redirect("/account");
+  return afterSignIn(supabase);
 }
 
 interface WelcomePageProps {

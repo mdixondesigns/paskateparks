@@ -1,6 +1,6 @@
 # Plan: accounts that do something, starting with photos
 
-Drafted 2026-12-26. Status: direction approved by Mike 2026-12-26, phase 1 (sign-in) built on a branch, not live. Builds on [user-accounts-v1.md](user-accounts-v1.md).
+Drafted 2026-12-26. Status: direction approved by Mike 2026-12-26, phases 1 (sign-in) and 2 (photos and amenity notes) built on branches, not live. Builds on [user-accounts-v1.md](user-accounts-v1.md).
 
 **The first release:** someone opens a park with no photos, taps "Add photos", signs in with Google or an emailed link, and uploads. You approve the photo and it appears on the park page with their name on it.
 
@@ -55,36 +55,59 @@ Do these in order. Steps 1 to 4 must be done before the code is merged.
 
 Emailed links always open the Site URL. On a Vercel preview, use the code.
 
-## Phase 2: photo upload and approval
+## Phase 2: photos and amenity notes
+
+**Status 2026-12-26: built, not live.** Mike added amenity photos, community notes and the limits for new accounts on 2026-12-26.
 
 ### For the visitor
 
-- "Add photos" on every park page, most prominent on parks with none.
-- Up to 5 photos at a time, 10 MB each, with an optional caption.
-- Short guidelines: show the park, and no close-ups of other people's children.
-- "My photos" on the account page, showing waiting, approved or declined. Visitors can delete their own.
+- **Park photos:** "Add photos" on every park page, most prominent on parks with none. Up to 5 at a time, with optional captions. Signed-out visitors sign in first and come straight back.
+- **Amenity photos:** a photo of the bathroom, parking, seating and so on. It shows beside that amenity, not in the gallery. One photo per amenity: a newer approved one replaces it. An approved photo also marks the amenity as available.
+- **Community notes:** one note per amenity that people keep up to date, such as where the free parking is. It shows who updated it and when. The site's own note stays next to it.
+- **My photos and My notes** on the account page, with the status and any reason for a decline. People can delete their own photos.
+- Every live visitor photo has a "Report" link. No account needed.
 
 ### For the owner
 
-- A new `/admin/photos` page, oldest first, showing the photo, park, uploader and caption.
-- Approve, or decline with a reason. Edit the caption, credit and photo description before approving.
-- An emailed summary when photos are waiting, at most once a day.
-- A way to block an account, and to take down a photo that is already live.
+- `/admin/photos`: approve, or decline with a reason. Edit captions, credits, descriptions and notes first.
+- Take down a live photo. Undo a note, which brings back the one before it.
+- Trust a person, or block them. Blocking also declines everything they have waiting.
+- Once a day, a GitHub issue if anything needs a look. GitHub emails you about it. It has counts only, because this repository is public.
 
-### Safety
+### Limits for new accounts
 
-- New uploads go to **private** storage. Nothing is public until approved.
-- Every photo is re-saved on our server, which removes location data. The original is then deleted.
-- Limit of 20 waiting photos per person.
-- Every live visitor photo gets a "Report this photo" link.
+The numbers are `[proposed]` and live in `src/lib/photos.ts`.
 
-**Before launch:** add photo uploads to the privacy page.
+| | Photos and notes in 24 hours |
+|---|---|
+| New account | 20, then a CAPTCHA to continue |
+| New account after the CAPTCHA | 100, then a stop until tomorrow |
+| Trusted: 3 approved, or the owner's "Trust" button | No limit |
+
+- The stop says it's a security measure and gives an email address to have it lifted.
+- Without CAPTCHA keys, new accounts stop at 20.
+- Trusted people still wait for approval. Letting their photos go live right away is phase 3.
+
+### Not built
+
+Discussed, but not part of this phase: cropping, obstacle tags, report reasons, hiding a photo automatically after reports, and photos going live without approval.
+
+### Setup before this goes live
+
+Do these after the sign-in setup steps in phase 1.
+
+1. **Database:** run `pnpm db:migrate` against staging and production before merging (adds `0010_visitor_contributions.sql`).
+2. **Vercel:** check that `SUPABASE_SECRET_KEY` is set for Production.
+3. **Cloudflare Turnstile (free):** add a widget for `paskateparks.com`. Put its keys in Vercel as `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`. The real CAPTCHA hasn't been tested yet, only a stand-in.
+4. **GitHub, Settings, Secrets and variables, Actions, Variables:** set `PHOTO_UPLOADS` to `on`. This starts the daily job.
+5. **Test on the live site** with the direct link, `/park/<slug>/photos`, including from an iPhone.
+6. **Launch:** set `NEXT_PUBLIC_COMMUNITY` to `1` in Vercel and redeploy. This shows "Sign in", "Add photos" and the amenity links to everyone.
 
 ## Phase 3: reasons to come back
 
 - **Favorites and wish list:** "Been here" and "Want to go" buttons, with both lists on the account page.
 - **Suggested edits linked to accounts:** signed-in people get credit. Anonymous suggestions stay open, because they are already useful.
-- **Trusted uploaders:** after 5 approved photos, uploads go live immediately and you check them afterward. This is the first step toward locals running their own park page.
+- **Trusted uploaders:** uploads from trusted people go live immediately and you check them afterward. This is the first step toward locals running their own park page.
 
 ## Phase 4: reviews and scores
 
@@ -157,25 +180,20 @@ Build phase 2 as planned. Approval by the owner is the starting point, not the p
 - How many people who start an upload finish it.
 - Typical time from upload to approval. Slow approval will discourage people.
 
-## Technical notes for the build
+## Technical notes
 
-- **Migration `0010`, hand-written:** add `photo_submissions` (park, user, private path, caption, status, decline reason, timestamps); add a nullable `submission_id` on `park_photos`. Apply it before deploying, because local development reads the production database.
-- **Row level security:** users can read only their own submissions. Inserts, approvals and status changes go through server code. Extend `e2e/rls-audit.spec.ts`.
-- **Public credit:** copy the display name into the existing `park_photos.credit` on approval. `profiles` can then stay private. Decide whether a later name change should update old credits.
-- **Upload path:** create a private `photo-submissions` bucket and send files straight to it with signed upload URLs. Vercel functions cap request bodies at 4.5 MB, so files can't pass through an API route.
-- **Processing:** decode with Sharp, rotate, re-encode, and delete the original. On approval, make the 400/800/1200 JPEGs, copy them to `photos`, and insert the `park_photos` row. Reuse the settings in `scripts/content-photo.ts`. Use a path prefix that can't collide with `photo-NN` or `i<issue>-NN`. Test iPhone HEIC files.
-- **Page refresh:** `park_photos` changes are already handled by the revalidate resolver.
-- **Admin routes:** check the admin cookie inside each server action as well as in the proxy.
-- **Cleanup:** a scheduled job removes abandoned uploads and old declined photos. Deleting an account must also delete its waiting files.
+- **Sizes:** the browser shrinks each photo to 2000 px before sending, so the original and its location never leave the phone, and requests stay under Vercel's 4.5 MB cap. The server re-encodes it anyway.
+- **Paths:** visitor photos are `parks/<slug>/u-<submission id>`. That id links a live photo to its submission, so `park_photos` needed no new column.
+- **Kept apart from changesets:** amenity photos and notes have their own tables. A changeset rewrites `park_amenities`, so anything stored there would be lost.
+- **Waiting photos take storage too:** about 0.5 to 1 MB each until reviewed `[estimate]`. Approving or declining frees that space.
+- **Taken-down photos** can stay in caches for up to about an hour.
+- **Deleting an account** removes what's waiting. Approved photos and notes stay, without the name.
 
 ## Suggested build order
 
 1. ~~Google and email link sign-in, plus the welcome step~~ (built 2026-12-26)
-2. Database table, private storage and access rules
-3. Upload form and "My photos"
-4. Approval page, takedown and summary email
-5. Privacy page, guidelines and report link
-6. Test with a few people you know, then show "Sign in" and "Add photos" to everyone
+2. ~~Photos, amenity notes, approval page, limits, reports and privacy page~~ (built 2026-12-26)
+3. Test with a few people you know, then show "Sign in" and "Add photos" to everyone
 
 ## Not checked
 

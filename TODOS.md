@@ -45,7 +45,7 @@ Added 2026-07-07 per owner — these must be resolved before launch. Listed as c
 
 ### Big
 
-- **Visitor accounts** — name + profile picture. **v1 BUILT, sign-in link hidden since 2026-07-15** until accounts have a purpose (Decision 1). v1 (email+password, display name, initials avatar) built per [docs/designs/user-accounts-v1.md](docs/designs/user-accounts-v1.md); profile-picture *upload* deliberately deferred (see P1 entry "Avatar file upload"). **Passwordless sign-in built 2026-12-26, not live:** setup steps and next phases in [docs/designs/accounts-and-photos-v2.md](docs/designs/accounts-and-photos-v2.md).
+- **Visitor accounts** — name + profile picture. **v1 BUILT, sign-in link hidden since 2026-07-15** until accounts have a purpose (Decision 1). v1 (email+password, display name, initials avatar) built per [docs/designs/user-accounts-v1.md](docs/designs/user-accounts-v1.md); profile-picture *upload* deliberately deferred (see P1 entry "Avatar file upload"). **Passwordless sign-in, photo uploads and amenity notes built 2026-12-26, not live:** setup steps and next phases in [docs/designs/accounts-and-photos-v2.md](docs/designs/accounts-and-photos-v2.md).
 - **Anonymous + registered users suggest park edits, with an incentive layer** — owner wants to focus on incentives specifically: a leaderboard for submissions, point values for different kinds of contributed info.
 - **Credit users who submit photos.**
 - **"Favorite" parks** — scope still open; explore what favoriting should actually do (saved list, just a toggle, feeds the leaderboard/incentive system above, tied to accounts).

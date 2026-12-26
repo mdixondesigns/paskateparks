@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef } from "react";
 
+import { visitorPhotoId } from "@/lib/photos";
+
 import { ResponsiveImage, buildPhotoUrl } from "./ResponsiveImage";
 
 export interface LightboxPhoto {
@@ -102,6 +104,7 @@ export function Lightbox({ open, parkName, photos, index, onIndexChange, onClose
 
   const altFallback = current.altText ?? current.caption ?? `${parkName} photo ${index + 1}`;
   const hasNav = count > 1;
+  const visitorId = visitorPhotoId(current.storagePath);
   const prevIdx = hasNav ? (index - 1 + count) % count : null;
   const nextIdx = hasNav ? (index + 1) % count : null;
 
@@ -175,11 +178,20 @@ export function Lightbox({ open, parkName, photos, index, onIndexChange, onClose
           ) : null}
         </div>
 
-        {current.caption || current.credit ? (
+        {current.caption || current.credit || visitorId ? (
           <div className="px-4 py-3 text-sm">
             {current.caption ? <p>{current.caption}</p> : null}
             {current.credit ? (
               <p className="mt-1 text-xs italic opacity-80">{current.credit}</p>
+            ) : null}
+            {visitorId ? (
+              // Plain link: a client-side navigation would leave the park modal open on top.
+              <a
+                href={`/photos/report/${visitorId}`}
+                className="mt-1 inline-flex min-h-11 items-center text-xs underline"
+              >
+                Report this photo
+              </a>
             ) : null}
           </div>
         ) : null}

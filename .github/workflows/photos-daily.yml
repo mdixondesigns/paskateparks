@@ -1,0 +1,51 @@
+# Daily: clean up leftover private photo files, and open an issue when visitor
+# photos are waiting or reported. GitHub emails the owner about the issue.
+# While that issue is open, no new one is made. Counts only: the repo is public.
+
+name: Photos daily
+
+on:
+  schedule:
+    # 21:23 UTC = 5:23 PM EDT / 4:23 PM EST.
+    - cron: "23 21 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  photos:
+    # Off until the repo variable is set, so it can't fail before migration 0010.
+    if: vars.PHOTO_UPLOADS == 'on'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: content-production
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Clean up and count
+        env:
+          DIRECT_URL: ${{ secrets.PROD_DIRECT_URL }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.PROD_SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.PROD_SECRET_KEY }}
+        run: pnpm --silent photos:daily > reminder.md
+
+      - name: Open an issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="Visitor photos to review"
+          if [ ! -s reminder.md ]; then echo "Nothing waiting."; exit 0; fi
+          open=$(gh issue list --state open --limit 200 --json title --jq "[.[] | select(.title == \"$title\")] | length")
+          if [ "$open" != "0" ]; then echo "Reminder already open."; exit 0; fi
+          gh issue create --title "$title" --body-file reminder.md

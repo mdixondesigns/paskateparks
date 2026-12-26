@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { COOKIE_NAME, sign, verify } from "@/lib/admin-auth";
 import { env } from "@/lib/public-env";
+import { isContributePath } from "@/lib/photos";
 import { isRetiredBuilderOrShopPath } from "@/lib/retired-urls";
 
 // Phase 9 proxy (formerly middleware — renamed for Next 16 per https://nextjs.org/docs/messages/middleware-to-proxy) — two responsibilities:
@@ -19,7 +20,7 @@ import { isRetiredBuilderOrShopPath } from "@/lib/retired-urls";
 //       threshold (12h used of 24h TTL) → re-issue cookie and pass through.
 //
 //  3. Supabase session refresh for the visitor-accounts routes (/login,
-//     /account, /welcome, /auth/*) — user-accounts v1, decision 1A + CM6.4.
+//     /account, /welcome, /auth/*, /park/<slug>/photos|amenity/*) — user-accounts v1, decision 1A + CM6.4.
 //     Branch ordering contract: the 410 and /admin/* branches return FIRST,
 //     exactly as before; Supabase code runs only for its own disjoint path
 //     set, so no request ever needs response-cookie merging between the
@@ -27,7 +28,7 @@ import { isRetiredBuilderOrShopPath } from "@/lib/retired-urls";
 //     /account and /welcome additionally require a session (redirect to /login).
 //
 // The matcher (bottom of file) restricts middleware to /builder/*, /shop/*,
-// /admin/*, /login, /account, /welcome, /auth/* — Vercel Hobby's Edge Middleware
+// /admin/*, /login, /account, /welcome, /auth/*, /park/<slug>/photos|amenity/* — Vercel Hobby's Edge Middleware
 // budget is 1M invocations/mo, and a naive "run on everything" would burn
 // through it via crawler hits on /park/<slug> and the 52 taxonomy archives
 // (CMT-7 outside voice). Supabase's canonical run-on-everything middleware
@@ -105,7 +106,8 @@ function isSupabaseAuthPath(pathname: string): boolean {
     pathname === "/login" ||
     SESSION_REQUIRED.has(pathname) ||
     pathname === "/auth" ||
-    pathname.startsWith("/auth/")
+    pathname.startsWith("/auth/") ||
+    isContributePath(pathname)
   );
 }
 
@@ -158,6 +160,8 @@ export const config = {
     "/login",
     "/account",
     "/welcome",
+    "/park/:slug/photos",
+    "/park/:slug/amenity/:type",
     "/auth/:path*",
   ],
 };

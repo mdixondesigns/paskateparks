@@ -1,3 +1,4 @@
+import { AddPhotosLink } from "./AddPhotosLink";
 import { AddressRow } from "./AddressRow";
 import { AmenitiesGrid } from "./AmenitiesGrid";
 import { Builders } from "./Builders";
@@ -33,7 +34,7 @@ interface Props {
 //   2.  Status banner (conditional on D11)
 //   3.  Address, then the "Do you know this park?" card while basics are missing
 //   4.  Hours
-//   5.  Overview (description + photo strip)
+//   5.  Overview (description + photo strip), then "Add photos"
 //   6.  Park rules
 //   7.  Amenities (7 rows)
 //   8.  Riding surface
@@ -62,8 +63,13 @@ export function ParkProfile({ park, nearbyParks, nearbyShops }: Props) {
       <KnowThisPark parkId={park.id} parkName={park.name} questions={questionsForPark(park)} />
       <HoursStanzas hours={park.hours} />
       <Overview park={park} />
+      <AddPhotosLink parkSlug={park.slug} status={park.status} photoCount={park.photos.length} />
       <ParkRules park={park} />
-      <AmenitiesGrid amenities={park.amenities} />
+      <AmenitiesGrid
+        amenities={park.amenities}
+        community={park.community}
+        editSlug={park.status === "permanently_closed" ? undefined : park.slug}
+      />
       <RidingSurface park={park} />
       {park.programming ? <ProgrammingModule parkCity={park.city} /> : null}
       <Obstacles obstacles={park.obstacles} />

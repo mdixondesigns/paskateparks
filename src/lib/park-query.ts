@@ -1,5 +1,8 @@
 import "server-only";
 
+import { communityAmenities } from "@/lib/amenity-notes";
+import { communityEnabled } from "@/lib/photos";
+
 import type { Metadata } from "next";
 import { asc, eq, ne, isNotNull, and, inArray } from "drizzle-orm";
 
@@ -62,8 +65,12 @@ export async function getParkBySlug(slug: string) {
         .orderBy(asc(parkBuilders.sortOrder)),
     ]);
 
+  // Off until launch, so park pages never depend on migration 0010 before then.
+  const community = communityEnabled ? await communityAmenities(park.id) : undefined;
+
   return {
     ...park,
+    ...(community ? { community } : {}),
     renovations,
     surfaces: surfaceRows.map((s) => s.surface),
     obstacles: obstacleRows.map((o) => o.obstacle),

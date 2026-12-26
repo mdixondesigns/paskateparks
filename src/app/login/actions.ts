@@ -5,21 +5,33 @@ import { redirect } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/server";
 
-import { EMAIL_COOKIE, TOKEN_COOKIE } from "./cookies";
+import { isContributePath } from "@/lib/photos";
+
+import { afterSignIn } from "./after-sign-in";
+import { EMAIL_COOKIE, NEXT_COOKIE, TOKEN_COOKIE } from "./cookies";
 
 // Passwordless sign-in (docs/designs/accounts-and-photos-v2.md, phase 1).
 // Supabase Auth does all of it; nothing here handles a credential itself.
 // Errors travel as query params so the pages stay server components.
 //
 //   Google ──▶ /auth/callback ────────────────────────────┐
-//   email  ──▶ link ──▶ /auth/confirm ──▶ /auth/finish ───┼──▶ /account
-//          └─▶ code typed on /login?sent=1 ───────────────┘    (or /welcome)
+//   email  ──▶ link ──▶ /auth/confirm ──▶ /auth/finish ───┼──▶ afterSignIn ──▶ /welcome,
+//          └─▶ code typed on /login?sent=1 ───────────────┘    where they were going, or /account
 
 const cookieBase = {
   httpOnly: true,
   secure: process.env.NODE_ENV === "production",
   sameSite: "lax",
 } as const;
+
+/** "Sign in to add photos": remembers the page to come back to. */
+export async function signInToContributeAction(formData: FormData): Promise<void> {
+  const next = String(formData.get("next") ?? "");
+  if (isContributePath(next)) {
+    (await cookies()).set(NEXT_COOKIE, next, { ...cookieBase, path: "/", maxAge: 60 * 60 });
+  }
+  redirect("/login");
+}
 
 export async function googleSignInAction(): Promise<void> {
   // From the request, so localhost, previews and production each return to
@@ -63,7 +75,7 @@ export async function codeSignInAction(formData: FormData): Promise<void> {
   if (error) redirect("/login?sent=1&error=code");
 
   jar.delete({ name: EMAIL_COOKIE, path: "/login" });
-  redirect("/account");
+  return afterSignIn(supabase);
 }
 
 export async function linkSignInAction(): Promise<void> {
@@ -74,7 +86,8 @@ export async function linkSignInAction(): Promise<void> {
 
   const supabase = await createClient();
   const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: "email" });
-  redirect(error ? "/login?error=expired" : "/account");
+  if (error) redirect("/login?error=expired");
+  return afterSignIn(supabase);
 }
 
 export async function signOutAction(): Promise<void> {

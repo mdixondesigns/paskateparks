@@ -20,7 +20,7 @@ const PUBLISHABLE =
 const SECRET = process.env.SUPABASE_LOCAL_SECRET_KEY ?? "";
 
 // Every application table in the public schema (schema.test.ts asserts this
-// list's Drizzle mirror stays at 12). If a table is added there, add it here.
+// list's Drizzle mirror stays at 14). If a table is added there, add it here.
 const ALL_TABLES = [
   "parks",
   "park_renovations",
@@ -34,6 +34,8 @@ const ALL_TABLES = [
   "park_photos",
   "suggestions",
   "profiles",
+  "photo_submissions",
+  "amenity_notes",
 ] as const;
 
 async function rest(
@@ -189,6 +191,9 @@ test.describe("RLS audit — publishable key against every public table", () => 
 
     expect((await patch({ role: "admin" })).status).toBe(400);
     // Not granted: still protected by the column list.
+    for (const column of ["blocked_at", "trusted_at", "human_checked_at"]) {
+      expect((await patch({ [column]: new Date().toISOString() })).status, column).toBe(403);
+    }
     expect((await patch({ created_at: new Date().toISOString() })).status).toBe(403);
   });
 

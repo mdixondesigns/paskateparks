@@ -1,0 +1,182 @@
+import "server-only";
+
+import { and, asc, desc, eq, inArray, isNotNull } from "drizzle-orm";
+
+import { dbPooled as db } from "@/db/pooled";
+import { amenityNotes as notes, parks, photoSubmissions, profiles } from "@/db/schema";
+
+import { checkAllowed, isId, refresh, type Amenity } from "./photo-submissions";
+
+// One living note per amenity (0010_visitor_contributions.sql). Same rule as
+// photo-submissions.ts: callers have already checked who is asking.
+
+export interface CommunityAmenity {
+  note?: { body: string; author: string | null; updatedAt: Date };
+  photo?: { storagePath: string; credit: string | null };
+}
+
+/** What people have added about each amenity at a park. */
+export async function communityAmenities(
+  parkId: number,
+): Promise<Partial<Record<Amenity, CommunityAmenity>>> {
+  const [noteRows, photoRows] = await Promise.all([
+    db
+      .selectDistinctOn([notes.amenity], {
+        amenity: notes.amenity,
+        body: notes.body,
+        author: profiles.displayName,
+        decidedAt: notes.decidedAt,
+        createdAt: notes.createdAt,
+      })
+      .from(notes)
+      .leftJoin(profiles, eq(profiles.id, notes.userId))
+      .where(and(eq(notes.parkId, parkId), eq(notes.status, "approved")))
+      .orderBy(notes.amenity, desc(notes.decidedAt)),
+    db
+      .select({
+        amenity: photoSubmissions.amenity,
+        storagePath: photoSubmissions.storagePath,
+        credit: profiles.displayName,
+      })
+      .from(photoSubmissions)
+      .leftJoin(profiles, eq(profiles.id, photoSubmissions.userId))
+      .where(
+        and(
+          eq(photoSubmissions.parkId, parkId),
+          eq(photoSubmissions.status, "approved"),
+          isNotNull(photoSubmissions.amenity),
+        ),
+      ),
+  ]);
+
+  const result: Partial<Record<Amenity, CommunityAmenity>> = {};
+  for (const n of noteRows) {
+    result[n.amenity] = {
+      note: { body: n.body, author: n.author, updatedAt: n.decidedAt ?? n.createdAt },
+    };
+  }
+  for (const p of photoRows) {
+    if (!p.amenity || !p.storagePath) continue;
+    result[p.amenity] = {
+      ...result[p.amenity],
+      photo: { storagePath: p.storagePath, credit: p.credit },
+    };
+  }
+  return result;
+}
+
+export type NoteResult = "ok" | "no_park" | "not_allowed" | "too_many";
+
+/** Suggests new wording. Replaces the person's own waiting suggestion, if any. */
+export async function submitNote(input: {
+  userId: string;
+  parkId: number;
+  amenity: Amenity;
+  body: string;
+}): Promise<NoteResult> {
+  const { userId, parkId, amenity } = input;
+  return db.transaction(async (tx) => {
+    const [park] = await tx
+      .select({ status: parks.status })
+      .from(parks)
+      .where(eq(parks.id, parkId));
+    if (!park || park.status === "permanently_closed") return "no_park";
+
+    // Lock first, so two quick saves can't both keep a waiting note.
+    const allowed = await checkAllowed(tx, userId, true);
+    if (allowed === "not_allowed") return allowed;
+    const replaced = await tx
+      .delete(notes)
+      .where(
+        and(
+          eq(notes.userId, userId),
+          eq(notes.parkId, parkId),
+          eq(notes.amenity, amenity),
+          eq(notes.status, "pending"),
+        ),
+      )
+      .returning({ id: notes.id });
+    // "check" is for photos: a CAPTCHA here would cost them the note they typed.
+    if (allowed === "too_many" && replaced.length === 0) return allowed;
+    await tx.insert(notes).values(input);
+    return "ok";
+  });
+}
+
+const columns = {
+  id: notes.id,
+  parkId: notes.parkId,
+  amenity: notes.amenity,
+  body: notes.body,
+  status: notes.status,
+  decisionNote: notes.decisionNote,
+  createdAt: notes.createdAt,
+  decidedAt: notes.decidedAt,
+  userId: notes.userId,
+  author: profiles.displayName,
+  trustedAt: profiles.trustedAt,
+  parkName: parks.name,
+  parkSlug: parks.slug,
+};
+
+const select = () =>
+  db
+    .select(columns)
+    .from(notes)
+    .innerJoin(parks, eq(parks.id, notes.parkId))
+    .leftJoin(profiles, eq(profiles.id, notes.userId));
+
+export async function notesByPerson(userId: string) {
+  return select().where(eq(notes.userId, userId)).orderBy(desc(notes.createdAt)).limit(100);
+}
+
+/** Waiting notes with the wording each would replace, plus recent history. */
+export async function noteQueue() {
+  const [pending, recent] = await Promise.all([
+    select().where(eq(notes.status, "pending")).orderBy(asc(notes.createdAt)).limit(50),
+    select().where(eq(notes.status, "approved")).orderBy(desc(notes.decidedAt)).limit(30),
+  ]);
+  const parkIds = [...new Set(pending.map((p) => p.parkId))];
+  const live = parkIds.length
+    ? await select()
+        .where(and(eq(notes.status, "approved"), inArray(notes.parkId, parkIds)))
+        .orderBy(asc(notes.decidedAt))
+    : [];
+  // Oldest first, so the newest approved version wins.
+  const current = new Map(live.map((n) => [`${n.parkId}/${n.amenity}`, n.body]));
+  return {
+    pending: pending.map((p) => ({
+      ...p,
+      current: current.get(`${p.parkId}/${p.amenity}`) ?? null,
+    })),
+    recent,
+  };
+}
+
+async function decide(
+  id: string,
+  from: "pending" | "approved",
+  change: {
+    status: "approved" | "declined" | "undone";
+    body?: string;
+    decisionNote?: string | null;
+  },
+): Promise<void> {
+  if (!isId(id)) return;
+  const [row] = await db
+    .update(notes)
+    // Undoing keeps the original date, so the history still reads in order.
+    .set(from === "pending" ? { ...change, decidedAt: new Date() } : change)
+    .where(and(eq(notes.id, id), eq(notes.status, from)))
+    .returning({ parkId: notes.parkId });
+  if (!row || change.status === "declined") return;
+  const [park] = await db.select({ slug: parks.slug }).from(parks).where(eq(parks.id, row.parkId));
+  if (park) refresh(park.slug);
+}
+
+export const approveNote = (id: string, body: string) =>
+  decide(id, "pending", { status: "approved", body });
+export const declineNote = (id: string, decisionNote: string | null) =>
+  decide(id, "pending", { status: "declined", decisionNote });
+/** Takes a version off the page. The approved one before it shows again. */
+export const undoNote = (id: string) => decide(id, "approved", { status: "undone" });
