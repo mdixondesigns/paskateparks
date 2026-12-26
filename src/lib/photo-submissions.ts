@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, desc, eq, isNotNull, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
 import { dbPooled as db } from "@/db/pooled";
@@ -22,7 +22,7 @@ import {
   savePending,
   savePublic,
 } from "./photo-storage";
-import { allowance, visitorPhotoPath, type Allowance } from "./photos";
+import { allowance, isTrusted, visitorPhotoPath, type Allowance } from "./photos";
 import { captchaOn } from "./turnstile";
 
 // Everything that changes a visitor photo. These functions use the secret-key
@@ -47,35 +47,43 @@ export function refresh(slug: string) {
 
 // ── Uploader ─────────────────────────────────────────────────────────────────
 
-export type SubmitResult = Allowance | "not_image" | "no_park";
+/** "live" went straight to the site; "ok" waits for approval. */
+export type SubmitResult = Allowance | "live" | "not_image" | "no_park";
 
-/** Whether someone may add another photo or note right now. */
-export async function checkAllowed(tx: Db, userId: string, lock: boolean): Promise<Allowance> {
+/** Whether someone may add another photo or note right now, and if we trust them. */
+export async function checkAllowed(
+  tx: Db,
+  userId: string,
+  lock: boolean,
+): Promise<{ allowed: Allowance; trusted: boolean }> {
   // Locking the person's row makes simultaneous requests count one at a time.
   const query = tx.select().from(profiles).where(eq(profiles.id, userId));
   const [person] = await (lock ? query.for("update") : query);
-  if (!person?.onboardedAt) return "not_allowed";
+  if (!person?.onboardedAt) return { allowed: "not_allowed", trusted: false };
 
-  const tally = async (table: typeof subs | typeof amenityNotes) => {
-    const [row] = await tx
-      .select({
-        today: sql<number>`(count(*) FILTER (WHERE ${table.createdAt} > now() - interval '1 day'))::int`,
-        approved: sql<number>`(count(*) FILTER (WHERE ${table.status} IN ('approved', 'replaced')))::int`,
-      })
-      .from(table)
-      .where(eq(table.userId, userId));
-    return row ?? { today: 0, approved: 0 };
-  };
-  const photos = await tally(subs);
-  const notes = await tally(amenityNotes);
-  return allowance({
+  const today = sql<number>`(count(*) FILTER (WHERE created_at > now() - interval '1 day'))::int`;
+  const [photos] = await tx
+    .select({
+      today,
+      // Photos nobody has looked at don't build trust.
+      approved: sql<number>`(count(*) FILTER (WHERE status IN ('approved', 'replaced') AND NOT unchecked))::int`,
+    })
+    .from(subs)
+    .where(eq(subs.userId, userId));
+  const [notes] = await tx
+    .select({ today })
+    .from(amenityNotes)
+    .where(eq(amenityNotes.userId, userId));
+
+  const trusted = isTrusted(person.trusted, photos?.approved ?? 0);
+  const allowed = allowance({
     blocked: person.blockedAt !== null,
-    trusted: person.trustedAt !== null,
-    approved: photos.approved + notes.approved,
-    today: photos.today + notes.today,
+    trusted,
+    today: (photos?.today ?? 0) + (notes?.today ?? 0),
     checked: Date.now() - (person.humanCheckedAt?.getTime() ?? 0) < 24 * 60 * 60 * 1000,
     captchaOn: captchaOn(),
   });
+  return { allowed, trusted };
 }
 
 export async function submitPhoto(input: {
@@ -89,7 +97,7 @@ export async function submitPhoto(input: {
 
   // Cheap checks before the expensive image work.
   const early = await checkAllowed(db, userId, false);
-  if (early !== "ok") return early;
+  if (early.allowed !== "ok") return early.allowed;
   const [park] = await db
     .select({ status: parks.status })
     .from(parks)
@@ -102,17 +110,36 @@ export async function submitPhoto(input: {
 
   const id = crypto.randomUUID();
   await savePending(id, clean);
-  let result: SubmitResult | undefined;
+  let result: Awaited<ReturnType<typeof checkAllowed>> | undefined;
   try {
     result = await db.transaction(async (tx) => {
-      const allowed = await checkAllowed(tx, userId, true);
-      if (allowed === "ok") await tx.insert(subs).values({ id, userId, parkId, amenity, caption });
-      return allowed;
+      const check = await checkAllowed(tx, userId, true);
+      if (check.allowed === "ok") {
+        await tx.insert(subs).values({ id, userId, parkId, amenity, caption });
+      }
+      return check;
     });
-    return result;
   } finally {
-    if (result !== "ok") await deletePending([id]);
+    if (result?.allowed !== "ok") await deletePending([id]);
   }
+  if (result.allowed !== "ok" || !result.trusted) return result.allowed;
+
+  try {
+    return (await publishTrusted(id, userId, caption)) ? "live" : "ok";
+  } catch (err) {
+    // It's saved, so it waits for approval like anyone else's.
+    console.error(`[photos] couldn't publish ${id}: ${err instanceof Error ? err.message : err}`);
+    return "ok";
+  }
+}
+
+async function publishTrusted(id: string, userId: string, caption: string | null) {
+  const [person] = await db
+    .select({ name: profiles.displayName })
+    .from(profiles)
+    .where(eq(profiles.id, userId));
+  const edits = { caption, credit: person?.name ?? null, altText: null };
+  return approvePhoto(id, edits, { unchecked: true });
 }
 
 const listColumns = {
@@ -123,6 +150,7 @@ const listColumns = {
   storagePath: subs.storagePath,
   decisionNote: subs.decisionNote,
   createdAt: subs.createdAt,
+  unchecked: subs.unchecked,
   reportedAt: subs.reportedAt,
   reportNote: subs.reportNote,
   userId: subs.userId,
@@ -195,33 +223,44 @@ export const QUEUE_PAGE = 50;
 export async function reviewQueue() {
   const base = () =>
     db
-      .select({ ...listColumns, uploader: profiles.displayName, trustedAt: profiles.trustedAt })
+      .select({
+        ...listColumns,
+        uploader: profiles.displayName,
+        trusted: profiles.trusted,
+        instagram: profiles.instagram,
+      })
       .from(subs)
       .innerJoin(parks, eq(parks.id, subs.parkId))
       .leftJoin(profiles, eq(profiles.id, subs.userId));
-  const [pending, reported, blocked] = await Promise.all([
+  const [pending, reported, unchecked, blocked] = await Promise.all([
     base().where(eq(subs.status, "pending")).orderBy(asc(subs.createdAt)).limit(QUEUE_PAGE),
     base()
       .where(and(eq(subs.status, "approved"), isNotNull(subs.reportedAt)))
       .orderBy(asc(subs.reportedAt)),
+    base()
+      .where(and(eq(subs.status, "approved"), eq(subs.unchecked, true), isNull(subs.reportedAt)))
+      .orderBy(asc(subs.decidedAt))
+      .limit(QUEUE_PAGE),
     db
       .select({ id: profiles.id, name: profiles.displayName })
       .from(profiles)
       .where(isNotNull(profiles.blockedAt)),
   ]);
-  return { pending: await withPendingUrls(pending), reported, blocked };
+  return { pending: await withPendingUrls(pending), reported, unchecked, blocked };
 }
 
+/** Puts a waiting photo on the site. Returns whether it's live. */
 export async function approvePhoto(
   id: string,
   edits: { caption: string | null; credit: string | null; altText: string | null },
-): Promise<void> {
+  { unchecked = false } = {},
+): Promise<boolean> {
   const [row] = await db
     .select({ slug: parks.slug })
     .from(subs)
     .innerJoin(parks, eq(parks.id, subs.parkId))
     .where(and(eq(subs.id, id), eq(subs.status, "pending")));
-  if (!row) return; // already handled, or the uploader deleted it
+  if (!row) return false; // already handled, or the uploader deleted it
 
   const path = visitorPhotoPath(row.slug, id);
   await savePublic(path, await publicSizes(await readPending(id)));
@@ -233,6 +272,7 @@ export async function approvePhoto(
         status: "approved",
         storagePath: path,
         caption: edits.caption,
+        unchecked,
         decidedAt: new Date(),
       })
       .where(and(eq(subs.id, id), eq(subs.status, "pending")))
@@ -252,11 +292,13 @@ export async function approvePhoto(
     refresh(row.slug);
     await deletePending([id]);
     for (const old of approved) await deletePublic(old);
-    return;
+    return true;
   }
   // Someone else got there first. Keep the files only if it was an approval.
   const [now] = await db.select({ status: subs.status }).from(subs).where(eq(subs.id, id));
-  if (now?.status !== "approved") await deletePublic(path);
+  if (now?.status === "approved") return true;
+  await deletePublic(path);
+  return false;
 }
 
 /** One photo per amenity: retires the earlier one. Returns files to delete. */
@@ -304,9 +346,14 @@ export async function takeDownPhoto(id: string, note: string | null): Promise<vo
   if (removed) refresh(removed);
 }
 
-/** The owner looked at a reported photo and it's fine. */
-export async function dismissReport(id: string): Promise<void> {
-  await db.update(subs).set({ reportedAt: null, reportNote: null }).where(eq(subs.id, id));
+/** The owner looked at these live photos and they're fine. */
+export async function markChecked(ids: string[]): Promise<void> {
+  const valid = ids.filter(isId);
+  if (valid.length === 0) return;
+  await db
+    .update(subs)
+    .set({ unchecked: false, reportedAt: null, reportNote: null })
+    .where(inArray(subs.id, valid));
 }
 
 /** Stops someone adding anything, and declines whatever they have waiting. */
@@ -314,7 +361,7 @@ export async function blockPerson(userId: string): Promise<void> {
   const declined = await db.transaction(async (tx) => {
     await tx
       .update(profiles)
-      .set({ blockedAt: new Date(), trustedAt: null })
+      .set({ blockedAt: new Date(), trusted: false })
       .where(eq(profiles.id, userId));
     await tx
       .update(amenityNotes)
@@ -333,15 +380,32 @@ export async function unblockPerson(userId: string): Promise<void> {
   await db.update(profiles).set({ blockedAt: null }).where(eq(profiles.id, userId));
 }
 
-/** Lifts the daily limits. Their photos and notes still wait for approval. */
-export async function trustPerson(userId: string): Promise<void> {
-  await db.update(profiles).set({ trustedAt: new Date() }).where(eq(profiles.id, userId));
+/** true: no daily limit and photos go live right away. false: always review first. */
+export async function setTrusted(userId: string, trusted: boolean): Promise<void> {
+  await db.update(profiles).set({ trusted }).where(eq(profiles.id, userId));
+}
+
+/** Refreshes every park showing someone's credit, after they change their profile. */
+export async function refreshCredits(userId: string): Promise<void> {
+  const mine = (table: typeof subs | typeof amenityNotes) =>
+    db
+      .selectDistinct({ slug: parks.slug })
+      .from(table)
+      .innerJoin(parks, eq(parks.id, table.parkId))
+      .where(and(eq(table.userId, userId), sql`${table.status} = 'approved'`));
+  const rows = (await Promise.all([mine(subs), mine(amenityNotes)])).flat();
+  for (const slug of new Set(rows.map((r) => r.slug))) revalidatePath(`/park/${slug}`);
 }
 
 /** Live visitor photos, newest first, so any of them can be taken down. */
 export async function recentlyApproved() {
   return db
-    .select({ ...listColumns, uploader: profiles.displayName, trustedAt: profiles.trustedAt })
+    .select({
+      ...listColumns,
+      uploader: profiles.displayName,
+      trusted: profiles.trusted,
+      instagram: profiles.instagram,
+    })
     .from(subs)
     .innerJoin(parks, eq(parks.id, subs.parkId))
     .leftJoin(profiles, eq(profiles.id, subs.userId))

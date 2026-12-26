@@ -191,9 +191,12 @@ test.describe("RLS audit — publishable key against every public table", () => 
 
     expect((await patch({ role: "admin" })).status).toBe(400);
     // Not granted: still protected by the column list.
-    for (const column of ["blocked_at", "trusted_at", "human_checked_at"]) {
+    for (const column of ["blocked_at", "human_checked_at"]) {
       expect((await patch({ [column]: new Date().toISOString() })).status, column).toBe(403);
     }
+    expect((await patch({ trusted: true })).status).toBe(403);
+    expect((await patch({ instagram: "sk8.jess", link_instagram: true })).status).toBe(200);
+    expect((await patch({ instagram: "evil.com/x" })).status).toBe(400);
     expect((await patch({ created_at: new Date().toISOString() })).status).toBe(403);
   });
 

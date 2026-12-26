@@ -24,6 +24,8 @@ CREATE TABLE "photo_submissions" (
   "decision_note" text,
   "created_at" timestamptz NOT NULL DEFAULT now(),
   "decided_at" timestamptz,
+  -- Went live because the uploader is trusted; the owner hasn't looked yet.
+  "unchecked" boolean NOT NULL DEFAULT false,
   "reported_at" timestamptz,
   "report_note" text CHECK (char_length("report_note") <= 500)
 );
@@ -60,13 +62,21 @@ ALTER TABLE "photo_submissions" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "amenity_notes" ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON "photo_submissions", "amenity_notes" FROM anon, authenticated;
 
--- Set by the owner (blocked, trusted) or after a CAPTCHA (human_checked). Not in
+-- trusted: NULL means earned by approved photos; true or false is the owner's
+-- choice and wins. Set by the owner (blocked, trusted) or after a CAPTCHA (human_checked). Not in
 -- the UPDATE grants, so people can't change their own. src/lib/photos.ts has the
 -- limits these control.
 ALTER TABLE "profiles"
   ADD COLUMN "blocked_at" timestamptz,
-  ADD COLUMN "trusted_at" timestamptz,
+  ADD COLUMN "trusted" boolean,
   ADD COLUMN "human_checked_at" timestamptz;
+
+-- People can set these on their own row. The handle isn't verified. Off by
+-- default: a public link to someone's Instagram is their choice.
+ALTER TABLE "profiles"
+  ADD COLUMN "instagram" text CHECK ("instagram" ~ '^[a-z0-9._]{1,30}$'),
+  ADD COLUMN "link_instagram" boolean NOT NULL DEFAULT false;
+GRANT UPDATE ("instagram", "link_instagram") ON "profiles" TO authenticated;
 
 -- When an account is deleted, what was approved stays without the name and the
 -- rest goes, as the privacy page promises. Runs before the foreign keys above

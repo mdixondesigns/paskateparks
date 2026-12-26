@@ -354,7 +354,9 @@ export const profiles = pgTable("profiles", {
   onboardedAt: timestamp("onboarded_at", { withTimezone: true }),
   // Set on /admin/photos (0010). Blocked people can sign in but not upload.
   blockedAt: timestamp("blocked_at", { withTimezone: true }),
-  trustedAt: timestamp("trusted_at", { withTimezone: true }),
+  trusted: boolean("trusted"),
+  instagram: text("instagram"),
+  linkInstagram: boolean("link_instagram").notNull().default(false),
   humanCheckedAt: timestamp("human_checked_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
@@ -377,6 +379,7 @@ export const photoSubmissions = pgTable("photo_submissions", {
   decisionNote: text("decision_note"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   decidedAt: timestamp("decided_at", { withTimezone: true }),
+  unchecked: boolean("unchecked").notNull().default(false),
   reportedAt: timestamp("reported_at", { withTimezone: true }),
   reportNote: text("report_note"),
 });

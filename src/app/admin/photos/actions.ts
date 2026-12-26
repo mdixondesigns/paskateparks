@@ -7,9 +7,9 @@ import {
   approvePhoto,
   blockPerson,
   declinePhoto,
-  dismissReport,
+  markChecked,
   takeDownPhoto,
-  trustPerson,
+  setTrusted,
   unblockPerson,
 } from "@/lib/photo-submissions";
 import { cleanText, MAX_CAPTION, MAX_NOTE } from "@/lib/photos";
@@ -40,9 +40,10 @@ export async function takeDownAction(form: FormData): Promise<void> {
   revalidatePath("/admin/photos");
 }
 
-export async function dismissAction(form: FormData): Promise<void> {
+/** Handles one photo or, from "All of these are fine", several. */
+export async function checkedAction(form: FormData): Promise<void> {
   await requireAdmin();
-  await dismissReport(id(form));
+  await markChecked(form.getAll("id").map(String));
   revalidatePath("/admin/photos");
 }
 
@@ -54,7 +55,13 @@ export async function blockAction(form: FormData): Promise<void> {
 
 export async function trustAction(form: FormData): Promise<void> {
   await requireAdmin();
-  await trustPerson(id(form));
+  await setTrusted(id(form), true);
+  revalidatePath("/admin/photos");
+}
+
+export async function reviewFirstAction(form: FormData): Promise<void> {
+  await requireAdmin();
+  await setTrusted(id(form), false);
   revalidatePath("/admin/photos");
 }
 

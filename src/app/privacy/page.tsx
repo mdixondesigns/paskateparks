@@ -72,9 +72,14 @@ export default function PrivacyPage() {
       <section className="mt-6">
         <h2 className="text-lg font-semibold">Photos and notes you add</h2>
         <p className="mt-2">
-          Photos and notes you send are private until we approve them. Approved ones appear publicly
-          on the park&rsquo;s page with your display name. We remove hidden details from every
-          photo, including where it was taken.
+          Photos and notes you send are private until we approve them. Once we&rsquo;ve approved a
+          few of your photos, new ones go on the site right away. They appear publicly on the
+          park&rsquo;s page with your display name. We remove hidden details from every photo,
+          including where it was taken.
+        </p>
+        <p className="mt-2">
+          You can add your Instagram name to your account. We only show it publicly if you choose to
+          link it to your name.
         </p>
         <p className="mt-2">
           You can delete your photos from your account page at any time. Copies may stay in caches

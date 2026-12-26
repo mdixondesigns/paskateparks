@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef } from "react";
 
 import { visitorPhotoId } from "@/lib/photos";
 
+import { CreditName } from "./CreditName";
 import { ResponsiveImage, buildPhotoUrl } from "./ResponsiveImage";
 
 export interface LightboxPhoto {
@@ -11,6 +12,7 @@ export interface LightboxPhoto {
   storagePath: string;
   caption: string | null;
   credit: string | null;
+  instagram?: string;
   altText: string | null;
 }
 
@@ -182,7 +184,9 @@ export function Lightbox({ open, parkName, photos, index, onIndexChange, onClose
           <div className="px-4 py-3 text-sm">
             {current.caption ? <p>{current.caption}</p> : null}
             {current.credit ? (
-              <p className="mt-1 text-xs italic opacity-80">{current.credit}</p>
+              <p className="mt-1 text-xs italic opacity-80">
+                <CreditName name={current.credit} instagram={current.instagram} />
+              </p>
             ) : null}
             {visitorId ? (
               // Plain link: a client-side navigation would leave the park modal open on top.

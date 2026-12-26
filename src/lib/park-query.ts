@@ -1,7 +1,7 @@
 import "server-only";
 
-import { communityAmenities } from "@/lib/amenity-notes";
-import { communityEnabled } from "@/lib/photos";
+import { communityAmenities, photoInstagrams } from "@/lib/amenity-notes";
+import { communityEnabled, visitorPhotoId } from "@/lib/photos";
 
 import type { Metadata } from "next";
 import { asc, eq, ne, isNotNull, and, inArray } from "drizzle-orm";
@@ -66,7 +66,9 @@ export async function getParkBySlug(slug: string) {
     ]);
 
   // Off until launch, so park pages never depend on migration 0010 before then.
-  const community = communityEnabled ? await communityAmenities(park.id) : undefined;
+  const [community, instagrams] = communityEnabled
+    ? await Promise.all([communityAmenities(park.id), photoInstagrams(park.id)])
+    : [undefined, undefined];
 
   return {
     ...park,
@@ -76,7 +78,10 @@ export async function getParkBySlug(slug: string) {
     obstacles: obstacleRows.map((o) => o.obstacle),
     amenities,
     links,
-    photos,
+    photos: photos.map((p): typeof p & { instagram?: string } => ({
+      ...p,
+      instagram: instagrams?.get(visitorPhotoId(p.storagePath) ?? ""),
+    })),
     builders: builderJoins.map((j) => j.builder),
   };
 }

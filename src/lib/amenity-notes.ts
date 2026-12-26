@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, desc, eq, inArray, isNotNull } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 
 import { dbPooled as db } from "@/db/pooled";
 import { amenityNotes as notes, parks, photoSubmissions, profiles } from "@/db/schema";
@@ -11,8 +11,23 @@ import { checkAllowed, isId, refresh, type Amenity } from "./photo-submissions";
 // photo-submissions.ts: callers have already checked who is asking.
 
 export interface CommunityAmenity {
-  note?: { body: string; author: string | null; updatedAt: Date };
-  photo?: { storagePath: string; credit: string | null };
+  note?: { body: string; author: string | null; instagram: string | null; updatedAt: Date };
+  photo?: { storagePath: string; credit: string | null; instagram: string | null };
+}
+
+/** The handle to link credits to, if they asked for that. */
+const linkedInstagram = sql<
+  string | null
+>`CASE WHEN ${profiles.linkInstagram} AND ${profiles.blockedAt} IS NULL THEN ${profiles.instagram} END`;
+
+/** Instagram handles for a park's visitor photos, by submission id. */
+export async function photoInstagrams(parkId: number): Promise<Map<string, string>> {
+  const rows = await db
+    .select({ id: photoSubmissions.id, instagram: linkedInstagram })
+    .from(photoSubmissions)
+    .innerJoin(profiles, eq(profiles.id, photoSubmissions.userId))
+    .where(and(eq(photoSubmissions.parkId, parkId), eq(photoSubmissions.status, "approved")));
+  return new Map(rows.flatMap((r) => (r.instagram ? [[r.id, r.instagram] as const] : [])));
 }
 
 /** What people have added about each amenity at a park. */
@@ -25,6 +40,7 @@ export async function communityAmenities(
         amenity: notes.amenity,
         body: notes.body,
         author: profiles.displayName,
+        instagram: linkedInstagram,
         decidedAt: notes.decidedAt,
         createdAt: notes.createdAt,
       })
@@ -37,6 +53,7 @@ export async function communityAmenities(
         amenity: photoSubmissions.amenity,
         storagePath: photoSubmissions.storagePath,
         credit: profiles.displayName,
+        instagram: linkedInstagram,
       })
       .from(photoSubmissions)
       .leftJoin(profiles, eq(profiles.id, photoSubmissions.userId))
@@ -52,14 +69,19 @@ export async function communityAmenities(
   const result: Partial<Record<Amenity, CommunityAmenity>> = {};
   for (const n of noteRows) {
     result[n.amenity] = {
-      note: { body: n.body, author: n.author, updatedAt: n.decidedAt ?? n.createdAt },
+      note: {
+        body: n.body,
+        author: n.author,
+        instagram: n.instagram,
+        updatedAt: n.decidedAt ?? n.createdAt,
+      },
     };
   }
   for (const p of photoRows) {
     if (!p.amenity || !p.storagePath) continue;
     result[p.amenity] = {
       ...result[p.amenity],
-      photo: { storagePath: p.storagePath, credit: p.credit },
+      photo: { storagePath: p.storagePath, credit: p.credit, instagram: p.instagram },
     };
   }
   return result;
@@ -83,7 +105,7 @@ export async function submitNote(input: {
     if (!park || park.status === "permanently_closed") return "no_park";
 
     // Lock first, so two quick saves can't both keep a waiting note.
-    const allowed = await checkAllowed(tx, userId, true);
+    const { allowed } = await checkAllowed(tx, userId, true);
     if (allowed === "not_allowed") return allowed;
     const replaced = await tx
       .delete(notes)
@@ -114,7 +136,8 @@ const columns = {
   decidedAt: notes.decidedAt,
   userId: notes.userId,
   author: profiles.displayName,
-  trustedAt: profiles.trustedAt,
+  trusted: profiles.trusted,
+  instagram: profiles.instagram,
   parkName: parks.name,
   parkSlug: parks.slug,
 };

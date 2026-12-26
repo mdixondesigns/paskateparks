@@ -273,7 +273,58 @@ test.describe("Visitor photos", () => {
       .click();
     await expect(card(owner, park.name).getByRole("button", { name: /^Trust/ })).toHaveCount(0);
     await trySend();
-    await expect(page.getByText(/Thanks! We got your photo/)).toBeVisible();
+    await expect(page.getByText(/on the park page now/)).toBeVisible();
+
+    // Trusted, so it's live without approval, and the owner gets to check it.
+    const visitor = await (await browser.newContext()).newPage();
+    await visitor.goto(`/park/${park.slug}`);
+    await expect(visitor.getByRole("button", { name: "View photo 1 of 1" })).toBeVisible();
+    await owner.reload();
+    const live = card(owner, park.name).filter({ hasText: "photos first from now on" });
+    await live.getByRole("button", { name: /^Review Super Fan/ }).click();
+    await expect(live).toHaveCount(0);
+    await trySend();
+    await expect(page.getByText(/reached today's limit/)).toBeVisible();
+  });
+
+  test("credits link to Instagram only while the person wants that", async ({ page, browser }) => {
+    const park = await newPark();
+    const userId = await signIn(page, park.slug, "Insta Jess");
+    await sql`UPDATE profiles SET trusted = true WHERE id = ${userId}`;
+    await upload(page);
+
+    const visitor = await (await browser.newContext()).newPage();
+    const link = visitor.getByRole("link", { name: /Insta Jess/ });
+    const openPhoto = async () => {
+      await visitor.goto(`/park/${park.slug}`);
+      await visitor.getByRole("button", { name: "View photo 1 of 1" }).click();
+      await expect(visitor.getByText("Insta Jess")).toBeVisible();
+    };
+    const save = async () => {
+      await page.getByRole("button", { name: "Save" }).click();
+      await expect(page.getByText("Saved.")).toBeVisible();
+    };
+
+    await page.goto("/account");
+    await page.getByLabel(/^Instagram/).fill("two words");
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText(/doesn't look like an Instagram name/)).toBeVisible();
+    await page.getByLabel(/^Instagram/).fill("@Insta.Jess");
+    await save();
+    await openPhoto();
+    await expect(link).toHaveCount(0);
+
+    await page.goto("/account");
+    await page.getByLabel(/Link my name/).check();
+    await save();
+    await openPhoto();
+    await expect(link).toHaveAttribute("href", "https://www.instagram.com/insta.jess/");
+
+    await page.goto("/account");
+    await page.getByLabel(/Link my name/).uncheck();
+    await save();
+    await openPhoto();
+    await expect(link).toHaveCount(0);
   });
 
   test("the server refuses strangers, non-photos and missing permission", async ({

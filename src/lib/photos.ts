@@ -8,12 +8,20 @@ export const MAX_REPORT_NOTE = 500;
 
 /**
  * Pace for new accounts, in photos and notes per 24 hours. At the first number
- * they pass a CAPTCHA to continue; the second is a hard stop. Trusted people have
- * no limit: the owner's choice, or this many approved photos and notes.
+ * they pass a CAPTCHA to continue; the second is a hard stop.
  */
 export const DAILY_BEFORE_CHECK = 20;
 export const DAILY_MAX = 100;
+
+/**
+ * Approved photos it takes to be trusted. Trusted people have no daily limit and
+ * their photos go live right away. The owner's own choice, if made, wins.
+ */
 export const TRUSTED_AFTER = 3;
+
+export function isTrusted(ownersChoice: boolean | null, approvedPhotos: number): boolean {
+  return ownersChoice ?? approvedPhotos >= TRUSTED_AFTER;
+}
 
 export const CONTACT_EMAIL = "mike@paskateparks.com";
 
@@ -22,7 +30,6 @@ export type Allowance = "ok" | "check" | "too_many" | "not_allowed";
 export function allowance(person: {
   blocked: boolean;
   trusted: boolean;
-  approved: number;
   today: number;
   /** Passed a CAPTCHA in the last 24 hours. */
   checked: boolean;
@@ -30,7 +37,7 @@ export function allowance(person: {
   captchaOn: boolean;
 }): Allowance {
   if (person.blocked) return "not_allowed";
-  if (person.trusted || person.approved >= TRUSTED_AFTER) return "ok";
+  if (person.trusted) return "ok";
   if (person.today < DAILY_BEFORE_CHECK) return "ok";
   if (!person.captchaOn || person.today >= DAILY_MAX) return "too_many";
   return person.checked ? "ok" : "check";

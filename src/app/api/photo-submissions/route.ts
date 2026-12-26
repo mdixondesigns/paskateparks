@@ -13,6 +13,7 @@ export const maxDuration = 30;
 
 const STATUS = {
   ok: 200,
+  live: 200,
   check: 403,
   not_image: 415,
   no_park: 404,

@@ -43,6 +43,7 @@ export function UploadForm({ parkId, amenity }: Props) {
   const [progress, setProgress] = useState<string | null>(null);
   const [stop, setStop] = useState<Stop | null>(null);
   const [sent, setSent] = useState(0);
+  const [waiting, setWaiting] = useState(0);
   const nextKey = useRef(0);
   const doneRef = useRef<HTMLHeadingElement>(null);
   const done = sent > 0 && photos.length === 0;
@@ -103,9 +104,10 @@ export function UploadForm({ parkId, amenity }: Props) {
     for (const [i, photo] of photos.entries()) {
       setProgress(`Uploading ${i + 1} of ${photos.length}`);
       const result = await send(photo);
-      if (result === "ok") {
+      if (result === "ok" || result === "live") {
         remove(photo);
         setSent((n) => n + 1);
+        if (result === "ok") setWaiting((n) => n + 1);
         continue;
       }
       const stopped = STOPS.find((s) => s === result);
@@ -127,14 +129,23 @@ export function UploadForm({ parkId, amenity }: Props) {
           Thanks! We got {sent === 1 ? "your photo" : `your ${sent} photos`}.
         </h2>
         <p className="mb-4">
-          We&apos;ll check {sent === 1 ? "it" : "them"} before adding {sent === 1 ? "it" : "them"}{" "}
-          to the park page. You can see the status in{" "}
+          {waiting === 0
+            ? `${sent === 1 ? "It's" : "They're"} on the park page now. `
+            : `We'll check ${waiting === 1 ? "it" : "them"} before adding ${waiting === 1 ? "it" : "them"} to the park page. `}
+          You can see the status in{" "}
           <a href="/account" className="underline">
             your account
           </a>
           .
         </p>
-        <button type="button" onClick={() => setSent(0)} className="min-h-11 underline">
+        <button
+          type="button"
+          onClick={() => {
+            setSent(0);
+            setWaiting(0);
+          }}
+          className="min-h-11 underline"
+        >
           Add more photos
         </button>
       </div>

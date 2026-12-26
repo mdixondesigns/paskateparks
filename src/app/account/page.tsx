@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 
 import { InitialsAvatar } from "@/components/site/InitialsAvatar";
 import { DISPLAY_NAME_MAX, FALLBACK_DISPLAY_NAME, parseDisplayName } from "@/lib/display-name";
+import { parseInstagram } from "@/lib/instagram";
+import { refreshCredits } from "@/lib/photo-submissions";
 import { createClient } from "@/lib/supabase/server";
 
 import { signOutAction } from "../login/actions";
@@ -22,13 +24,15 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-async function updateNameAction(formData: FormData): Promise<void> {
+async function updateProfileAction(formData: FormData): Promise<void> {
   "use server";
 
   const displayName = parseDisplayName(formData.get("display_name"));
   if (!displayName) {
     redirect("/account?error=name");
   }
+  const instagram = parseInstagram(formData.get("instagram"));
+  if (instagram === undefined) redirect("/account?error=instagram");
 
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
@@ -39,7 +43,11 @@ async function updateNameAction(formData: FormData): Promise<void> {
   // RLS allows this UPDATE only on the caller's own row.
   const { error } = await supabase
     .from("profiles")
-    .update({ display_name: displayName })
+    .update({
+      display_name: displayName,
+      instagram,
+      link_instagram: formData.get("link_instagram") === "on",
+    })
     .eq("id", data.claims.sub);
 
   if (error) {
@@ -49,6 +57,7 @@ async function updateNameAction(formData: FormData): Promise<void> {
   // Keep the JWT's copy in sync so the header avatar shows the new name
   // without waiting for a token refresh.
   await supabase.auth.updateUser({ data: { display_name: displayName } });
+  await refreshCredits(data.claims.sub);
 
   redirect("/account?saved=1");
 }
@@ -69,7 +78,7 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("display_name, onboarded_at")
+    .select("display_name, onboarded_at, instagram, link_instagram")
     .eq("id", userId)
     .single();
 
@@ -103,6 +112,14 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
           Display names need to be 1–50 characters.
         </p>
       ) : null}
+      {params.error === "instagram" ? (
+        <p
+          role="alert"
+          className="mb-4 rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800"
+        >
+          That doesn&apos;t look like an Instagram name. Try it without spaces, like @yourname.
+        </p>
+      ) : null}
       {params.error === "save" ? (
         <p
           role="alert"
@@ -120,7 +137,7 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
         </p>
       ) : null}
 
-      <form action={updateNameAction} className="flex flex-col gap-4">
+      <form action={updateProfileAction} className="flex flex-col gap-4">
         <div>
           <label htmlFor="display_name" className="mb-1 block text-sm font-bold">
             Display name
@@ -136,6 +153,32 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
             className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-base focus:outline-2 focus:outline-offset-1"
           />
         </div>
+        <div>
+          <label htmlFor="instagram" className="mb-1 block text-sm font-bold">
+            Instagram <span className="font-normal text-neutral-600">(optional)</span>
+          </label>
+          <input
+            id="instagram"
+            name="instagram"
+            type="text"
+            maxLength={200}
+            placeholder="@yourname"
+            defaultValue={profile?.instagram ? `@${profile.instagram}` : ""}
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            className="w-full rounded-lg border border-neutral-500 px-3 py-2 text-base focus:outline-2 focus:outline-offset-1"
+          />
+        </div>
+        <label className="flex items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            name="link_instagram"
+            defaultChecked={profile?.link_instagram ?? false}
+            className="mt-0.5 size-5 shrink-0"
+          />
+          Link my name to my Instagram when I&apos;m credited for a photo or note
+        </label>
         <button
           type="submit"
           className="w-full cursor-pointer rounded-lg bg-black px-4 py-2.5 font-bold text-white hover:bg-neutral-800"

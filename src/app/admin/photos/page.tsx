@@ -13,7 +13,8 @@ import {
   blockAction,
   declineAction,
   declineNoteAction,
-  dismissAction,
+  checkedAction,
+  reviewFirstAction,
   takeDownAction,
   trustAction,
   unblockAction,
@@ -63,17 +64,42 @@ function IdButton({ id, action, children }: { id: string; action: Action; childr
   );
 }
 
-function PersonButtons(person: { id: string | null; name: string | null; trusted: boolean }) {
-  if (!person.id) return null;
+interface PersonProps {
+  id: string | null;
+  name: string | null;
+  instagram: string | null;
+  /** The owner's choice, or null if they haven't made one. */
+  trusted: boolean | null;
+  /** Shown beside a photo that's already live. */
+  live?: boolean;
+}
+
+function PersonButtons({ id, name, instagram, trusted, live = false }: PersonProps) {
+  if (!id) return null;
   return (
-    <div className="mt-2 flex flex-wrap gap-x-6">
-      {person.trusted ? null : (
-        <IdButton id={person.id} action={trustAction}>
-          {`Trust ${person.name} (no daily limit)`}
+    <div className="mt-2 flex flex-wrap items-center gap-x-6 text-sm">
+      {instagram ? (
+        <a
+          href={`https://www.instagram.com/${instagram}/`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline"
+        >
+          @{instagram} (not verified)
+        </a>
+      ) : null}
+      {live && trusted !== false ? (
+        <IdButton id={id} action={reviewFirstAction}>
+          {`Review ${name}'s photos first from now on`}
         </IdButton>
-      )}
-      <IdButton id={person.id} action={blockAction}>
-        {`Block ${person.name} and decline everything they have waiting`}
+      ) : null}
+      {!live && trusted !== true ? (
+        <IdButton id={id} action={trustAction}>
+          {`Trust ${name} (photos go live right away, no daily limit)`}
+        </IdButton>
+      ) : null}
+      <IdButton id={id} action={blockAction}>
+        {`Block ${name} and decline everything they have waiting`}
       </IdButton>
     </div>
   );
@@ -81,7 +107,7 @@ function PersonButtons(person: { id: string | null; name: string | null; trusted
 
 export default async function AdminPhotosPage() {
   await requireAdmin();
-  const [{ pending, reported, blocked }, live, notes] = await Promise.all([
+  const [{ pending, reported, unchecked, blocked }, live, notes] = await Promise.all([
     reviewQueue(),
     recentlyApproved(),
     noteQueue(),
@@ -113,11 +139,54 @@ export default async function AdminPhotosPage() {
               </p>
               <p>{p.reportNote ? `Report: ${p.reportNote}` : "No reason given."}</p>
               <NoteForm id={p.id} action={takeDownAction} button="Take down" />
-              <IdButton id={p.id} action={dismissAction}>
+              <IdButton id={p.id} action={checkedAction}>
                 {"It's fine, keep it"}
               </IdButton>
             </article>
           ))}
+        </section>
+      ) : null}
+
+      {unchecked.length > 0 ? (
+        <section className="mt-8">
+          <h2 className="text-lg font-bold">
+            Live, not checked yet ({unchecked.length}
+            {unchecked.length === QUEUE_PAGE ? "+" : ""})
+          </h2>
+          <p className="text-sm">
+            From people you trust. Take down anything that shouldn&apos;t be up.
+          </p>
+          {unchecked.map((p) => (
+            <article key={p.id} className="mt-4 rounded-lg border border-neutral-300 p-4">
+              {/* eslint-disable-next-line @next/next/no-img-element -- same reason as ResponsiveImage */}
+              <img
+                src={buildPhotoUrl(p.storagePath!, 800)}
+                alt={p.caption ?? ""}
+                className="max-h-96 rounded"
+              />
+              <p className="mt-2">
+                <a href={`/park/${p.parkSlug}`} className="font-bold underline">
+                  {p.parkName}
+                </a>
+                , {about(p.amenity)}by {p.uploader ?? DELETED}
+              </p>
+              {p.caption ? <p>{p.caption}</p> : null}
+              <NoteForm id={p.id} action={takeDownAction} button="Take down" />
+              <PersonButtons
+                id={p.userId}
+                name={p.uploader}
+                instagram={p.instagram}
+                trusted={p.trusted}
+                live
+              />
+            </article>
+          ))}
+          <form action={checkedAction} className="mt-4">
+            {unchecked.map((p) => (
+              <input key={p.id} type="hidden" name="id" value={p.id} />
+            ))}
+            <button className={primary}>All of these are fine</button>
+          </form>
         </section>
       ) : null}
 
@@ -187,7 +256,12 @@ export default async function AdminPhotosPage() {
               <button className={primary}>Approve</button>
             </form>
             <NoteForm id={p.id} action={declineAction} button="Decline" />
-            <PersonButtons id={p.userId} name={p.uploader} trusted={p.trustedAt !== null} />
+            <PersonButtons
+              id={p.userId}
+              name={p.uploader}
+              instagram={p.instagram}
+              trusted={p.trusted}
+            />
           </article>
         ))}
       </section>
@@ -225,7 +299,12 @@ export default async function AdminPhotosPage() {
               <button className={primary}>Approve note</button>
             </form>
             <NoteForm id={n.id} action={declineNoteAction} button="Decline note" />
-            <PersonButtons id={n.userId} name={n.author} trusted={n.trustedAt !== null} />
+            <PersonButtons
+              id={n.userId}
+              name={n.author}
+              instagram={n.instagram}
+              trusted={n.trusted}
+            />
           </article>
         ))}
       </section>
@@ -247,16 +326,18 @@ export default async function AdminPhotosPage() {
                     {p.parkName}
                   </a>
                   , {about(p.amenity)}by {p.uploader ?? DELETED}
-                  {p.reportedAt ? (
-                    <p>Reported: see above.</p>
+                  {p.reportedAt || p.unchecked ? (
+                    <p>See above.</p>
                   ) : (
                     <NoteForm id={p.id} action={takeDownAction} button="Take down" />
                   )}
-                  {p.userId ? (
-                    <IdButton id={p.userId} action={blockAction}>
-                      {`Block ${p.uploader}`}
-                    </IdButton>
-                  ) : null}
+                  <PersonButtons
+                    id={p.userId}
+                    name={p.uploader}
+                    instagram={p.instagram}
+                    trusted={p.trusted}
+                    live
+                  />
                 </div>
               </li>
             ))}

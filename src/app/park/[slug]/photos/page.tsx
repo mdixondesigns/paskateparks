@@ -40,7 +40,10 @@ export default async function AddPhotosPage({ params }: PageProps) {
       <ul className="mb-6 list-disc pl-5 text-sm text-neutral-600">
         <li>Show the park: ramps, rails, the whole layout.</li>
         <li>No close-ups of other people&apos;s children.</li>
-        <li>We check every photo before it goes on the site, with your display name.</li>
+        <li>
+          Your display name goes with your photos. If you&apos;re new, we check them before they go
+          on the site.
+        </li>
       </ul>
       {signedIn ? (
         <UploadForm parkId={park.id} />

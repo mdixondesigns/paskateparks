@@ -1,4 +1,5 @@
 import { MaterialIcon } from "@/components/icons/MaterialIcon";
+import { CreditName } from "./CreditName";
 import { ResponsiveImage } from "./ResponsiveImage";
 import { amenityLabel } from "@/lib/labels";
 import type { CommunityAmenity } from "@/lib/amenity-notes";
@@ -104,7 +105,11 @@ export function AmenityRow({ type, amenity, community, editHref }: Props) {
                 height={90}
                 className="block h-[90px] w-[120px] object-cover"
               />
-              {photo?.credit ? <p className="mt-1 break-words">Photo by {photo.credit}</p> : null}
+              {photo?.credit ? (
+                <p className="mt-1 break-words">
+                  Photo by <CreditName name={photo.credit} instagram={photo.instagram} />
+                </p>
+              ) : null}
               {reportId ? (
                 <a
                   href={`/photos/report/${reportId}`}
@@ -121,7 +126,14 @@ export function AmenityRow({ type, amenity, community, editHref }: Props) {
               <div>
                 <p className="break-words whitespace-pre-line">{note.body}</p>
                 <p className="mt-1 text-xs text-neutral-600">
-                  Updated{note.author ? ` by ${note.author}` : ""},{" "}
+                  Updated
+                  {note.author ? (
+                    <>
+                      {" "}
+                      by <CreditName name={note.author} instagram={note.instagram} />
+                    </>
+                  ) : null}
+                  ,{" "}
                   {note.updatedAt.toLocaleDateString("en-US", {
                     month: "long",
                     year: "numeric",

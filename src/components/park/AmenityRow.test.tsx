@@ -81,6 +81,7 @@ describe("AmenityRow with visitor contributions", () => {
           note: {
             body: "Free spots in the corner",
             author: "Jess",
+            instagram: "sk8.jess",
             updatedAt: new Date("2027-03-10T12:00:00Z"),
           },
         }}
@@ -88,7 +89,11 @@ describe("AmenityRow with visitor contributions", () => {
     );
     expect(screen.getByText("Paid lot")).toBeInTheDocument();
     expect(screen.getByText("Free spots in the corner")).toBeInTheDocument();
-    expect(screen.getByText("Updated by Jess, March 2027")).toBeInTheDocument();
+    expect(screen.getByText(/^Updated/)).toHaveTextContent(/^Updated by Jess.*, March 2027$/);
+    expect(screen.getByRole("link", { name: /Jess on Instagram/, hidden: true })).toHaveAttribute(
+      "href",
+      "https://www.instagram.com/sk8.jess/",
+    );
   });
 
   it("treats an approved photo as proof the amenity is there", () => {
@@ -96,7 +101,7 @@ describe("AmenityRow with visitor contributions", () => {
       <AmenityRow
         type="bathroom"
         amenity={amenity({ present: false })}
-        community={{ photo: { storagePath: `parks/fdr/u-${ID}`, credit: null } }}
+        community={{ photo: { storagePath: `parks/fdr/u-${ID}`, credit: null, instagram: null } }}
       />,
     );
     expect(screen.getByLabelText("Bathroom: Available")).toBeInTheDocument();

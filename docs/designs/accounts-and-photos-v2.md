@@ -82,15 +82,27 @@ The numbers are `[proposed]` and live in `src/lib/photos.ts`.
 |---|---|
 | New account | 20, then a CAPTCHA to continue |
 | New account after the CAPTCHA | 100, then a stop until tomorrow |
-| Trusted: 3 approved, or the owner's "Trust" button | No limit |
+| Trusted: 3 approved photos, or the owner's "Trust" button | No limit |
 
 - The stop says it's a security measure and gives an email address to have it lifted.
 - Without CAPTCHA keys, new accounts stop at 20.
-- Trusted people still wait for approval. Letting their photos go live right away is phase 3.
+
+### Trusted people (Mike, 2026-12-26)
+
+- Their photos go live right away, including amenity photos. Their notes still wait for approval `[proposed]`.
+- `/admin/photos` lists those photos under "Live, not checked yet", with a button to clear them all at once.
+- Photos that went live this way don't count toward trust until the owner has checked them.
+- "Review their photos first" turns trust off for one person. Blocking does too.
+
+### Instagram credits (Mike, 2026-12-26)
+
+- People can add their Instagram name on the account page. A checkbox, off by default, links it from their name on photos and notes.
+- Turning it off removes the link everywhere. Blocking someone hides it too.
+- We don't check that the account is theirs. The approval page shows the name as "not verified".
 
 ### Not built
 
-Discussed, but not part of this phase: cropping, obstacle tags, report reasons, hiding a photo automatically after reports, and photos going live without approval.
+Discussed, but not part of this phase: cropping, obstacle tags, report reasons, and hiding a photo automatically after reports.
 
 ### Setup before this goes live
 
@@ -107,7 +119,6 @@ Do these after the sign-in setup steps in phase 1.
 
 - **Favorites and wish list:** "Been here" and "Want to go" buttons, with both lists on the account page.
 - **Suggested edits linked to accounts:** signed-in people get credit. Anonymous suggestions stay open, because they are already useful.
-- **Trusted uploaders:** uploads from trusted people go live immediately and you check them afterward. This is the first step toward locals running their own park page.
 
 ## Phase 4: reviews and scores
 
