@@ -232,7 +232,7 @@ export function UploadForm({ parkId, amenity }: Props) {
 
       {photos.length > 0 ? (
         <>
-          {/* DRAFT wording: Mike approves this before launch. */}
+          {/* Wording approved 2026-12-26. Keep it in step with the privacy page. */}
           <label className="flex items-start gap-2 text-sm">
             <input
               type="checkbox"
@@ -242,8 +242,9 @@ export function UploadForm({ parkId, amenity }: Props) {
               onChange={(e) => setPermission(e.target.checked)}
               className="mt-0.5 size-5 shrink-0"
             />
-            I took these photos, and Pennsylvania Skateparks can show them on its website and social
-            media with my display name.
+            I took these photos or have permission from the person who did. Anyone easy to recognize
+            is OK with being shown. Pennsylvania Skateparks can show the photos on its website and
+            social media with my display name.
           </label>
           <button
             type="submit"

@@ -14,6 +14,7 @@ import {
   declineAction,
   declineNoteAction,
   checkedAction,
+  notesCheckedAction,
   reviewFirstAction,
   takeDownAction,
   trustAction,
@@ -70,7 +71,7 @@ interface PersonProps {
   instagram: string | null;
   /** The owner's choice, or null if they haven't made one. */
   trusted: boolean | null;
-  /** Shown beside a photo that's already live. */
+  /** Shown beside a photo or note that's already live. */
   live?: boolean;
 }
 
@@ -90,12 +91,12 @@ function PersonButtons({ id, name, instagram, trusted, live = false }: PersonPro
       ) : null}
       {live && trusted !== false ? (
         <IdButton id={id} action={reviewFirstAction}>
-          {`Review ${name}'s photos first from now on`}
+          {`Review ${name}'s photos and notes first from now on`}
         </IdButton>
       ) : null}
       {!live && trusted !== true ? (
         <IdButton id={id} action={trustAction}>
-          {`Trust ${name} (photos go live right away, no daily limit)`}
+          {`Trust ${name} (photos and notes go live right away, no daily limit)`}
         </IdButton>
       ) : null}
       <IdButton id={id} action={blockAction}>
@@ -150,7 +151,7 @@ export default async function AdminPhotosPage() {
       {unchecked.length > 0 ? (
         <section className="mt-8">
           <h2 className="text-lg font-bold">
-            Live, not checked yet ({unchecked.length}
+            Photos live, not checked yet ({unchecked.length}
             {unchecked.length === QUEUE_PAGE ? "+" : ""})
           </h2>
           <p className="text-sm">
@@ -185,7 +186,50 @@ export default async function AdminPhotosPage() {
             {unchecked.map((p) => (
               <input key={p.id} type="hidden" name="id" value={p.id} />
             ))}
-            <button className={primary}>All of these are fine</button>
+            <button className={primary}>All of these photos are fine</button>
+          </form>
+        </section>
+      ) : null}
+
+      {notes.unchecked.length > 0 ? (
+        <section className="mt-8">
+          <h2 className="text-lg font-bold">
+            Notes live, not checked yet ({notes.unchecked.length}
+            {notes.unchecked.length === QUEUE_PAGE ? "+" : ""})
+          </h2>
+          <p className="text-sm">
+            From people you trust. Undo a note to bring back the one before it.
+          </p>
+          {notes.unchecked.map((n) => (
+            <article key={n.id} className="mt-4 rounded-lg border border-neutral-300 p-4">
+              <p>
+                <a href={`/park/${n.parkSlug}`} className="font-bold underline">
+                  {n.parkName}
+                </a>
+                , {about(n.amenity)}by {n.author ?? DELETED}
+              </p>
+              <p className="mt-2 break-words whitespace-pre-line">{n.body}</p>
+              <p className="mt-2 text-sm break-words whitespace-pre-line">
+                <strong>Before this:</strong> {n.previous ?? "nothing"}
+              </p>
+              <form action={undoNoteAction} className="mt-3">
+                <input type="hidden" name="id" value={n.id} />
+                <button className={secondary}>Undo note</button>
+              </form>
+              <PersonButtons
+                id={n.userId}
+                name={n.author}
+                instagram={n.instagram}
+                trusted={n.trusted}
+                live
+              />
+            </article>
+          ))}
+          <form action={notesCheckedAction} className="mt-4">
+            {notes.unchecked.map((n) => (
+              <input key={n.id} type="hidden" name="id" value={n.id} />
+            ))}
+            <button className={primary}>All of these notes are fine</button>
           </form>
         </section>
       ) : null}

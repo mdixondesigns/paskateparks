@@ -14,8 +14,8 @@ export const DAILY_BEFORE_CHECK = 20;
 export const DAILY_MAX = 100;
 
 /**
- * Approved photos it takes to be trusted. Trusted people have no daily limit and
- * their photos go live right away. The owner's own choice, if made, wins.
+ * Approved photos it takes to be trusted. Trusted people have no daily limit, and
+ * their photos and notes go live right away. The owner's own choice, if made, wins.
  */
 export const TRUSTED_AFTER = 3;
 

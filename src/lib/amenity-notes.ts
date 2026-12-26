@@ -5,7 +5,7 @@ import { and, asc, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { dbPooled as db } from "@/db/pooled";
 import { amenityNotes as notes, parks, photoSubmissions, profiles } from "@/db/schema";
 
-import { checkAllowed, isId, refresh, type Amenity } from "./photo-submissions";
+import { checkAllowed, isId, QUEUE_PAGE, refresh, type Amenity } from "./photo-submissions";
 
 // One living note per amenity (0010_visitor_contributions.sql). Same rule as
 // photo-submissions.ts: callers have already checked who is asking.
@@ -87,9 +87,13 @@ export async function communityAmenities(
   return result;
 }
 
-export type NoteResult = "ok" | "no_park" | "not_allowed" | "too_many";
+/** "live" went straight to the park page; "ok" waits for approval. */
+export type NoteResult = "ok" | "live" | "no_park" | "not_allowed" | "too_many";
 
-/** Suggests new wording. Replaces the person's own waiting suggestion, if any. */
+/**
+ * Suggests new wording, or publishes it if we trust the person. Replaces their
+ * own waiting suggestion, if any.
+ */
 export async function submitNote(input: {
   userId: string;
   parkId: number;
@@ -97,15 +101,17 @@ export async function submitNote(input: {
   body: string;
 }): Promise<NoteResult> {
   const { userId, parkId, amenity } = input;
-  return db.transaction(async (tx) => {
+  let slug = "";
+  const result = await db.transaction(async (tx): Promise<NoteResult> => {
     const [park] = await tx
-      .select({ status: parks.status })
+      .select({ status: parks.status, slug: parks.slug })
       .from(parks)
       .where(eq(parks.id, parkId));
     if (!park || park.status === "permanently_closed") return "no_park";
+    slug = park.slug;
 
     // Lock first, so two quick saves can't both keep a waiting note.
-    const { allowed } = await checkAllowed(tx, userId, true);
+    const { allowed, trusted } = await checkAllowed(tx, userId, true);
     if (allowed === "not_allowed") return allowed;
     const replaced = await tx
       .delete(notes)
@@ -120,9 +126,12 @@ export async function submitNote(input: {
       .returning({ id: notes.id });
     // "check" is for photos: a CAPTCHA here would cost them the note they typed.
     if (allowed === "too_many" && replaced.length === 0) return allowed;
-    await tx.insert(notes).values(input);
-    return "ok";
+    const live = { status: "approved", unchecked: true, decidedAt: new Date() } as const;
+    await tx.insert(notes).values(trusted ? { ...input, ...live } : input);
+    return trusted ? "live" : "ok";
   });
+  if (result === "live") refresh(slug);
+  return result;
 }
 
 const columns = {
@@ -153,13 +162,20 @@ export async function notesByPerson(userId: string) {
   return select().where(eq(notes.userId, userId)).orderBy(desc(notes.createdAt)).limit(100);
 }
 
-/** Waiting notes with the wording each would replace, plus recent history. */
+/**
+ * Waiting notes with the wording each would replace, live ones nobody has
+ * checked with the wording before each, and recent history.
+ */
 export async function noteQueue() {
-  const [pending, recent] = await Promise.all([
+  const [pending, unchecked, recent] = await Promise.all([
     select().where(eq(notes.status, "pending")).orderBy(asc(notes.createdAt)).limit(50),
+    select()
+      .where(and(eq(notes.status, "approved"), eq(notes.unchecked, true)))
+      .orderBy(asc(notes.decidedAt))
+      .limit(QUEUE_PAGE),
     select().where(eq(notes.status, "approved")).orderBy(desc(notes.decidedAt)).limit(30),
   ]);
-  const parkIds = [...new Set(pending.map((p) => p.parkId))];
+  const parkIds = [...new Set([...pending, ...unchecked].map((n) => n.parkId))];
   const live = parkIds.length
     ? await select()
         .where(and(eq(notes.status, "approved"), inArray(notes.parkId, parkIds)))
@@ -172,8 +188,20 @@ export async function noteQueue() {
       ...p,
       current: current.get(`${p.parkId}/${p.amenity}`) ?? null,
     })),
+    unchecked: unchecked.map((n) => {
+      const versions = live.filter((v) => v.parkId === n.parkId && v.amenity === n.amenity);
+      const at = versions.findIndex((v) => v.id === n.id);
+      return { ...n, previous: versions[at - 1]?.body ?? null };
+    }),
     recent,
   };
+}
+
+/** The owner looked at these live notes and they're fine. */
+export async function markNotesChecked(ids: string[]): Promise<void> {
+  const valid = ids.filter(isId);
+  if (valid.length === 0) return;
+  await db.update(notes).set({ unchecked: false }).where(inArray(notes.id, valid));
 }
 
 async function decide(

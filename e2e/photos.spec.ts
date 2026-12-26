@@ -280,7 +280,7 @@ test.describe("Visitor photos", () => {
     await visitor.goto(`/park/${park.slug}`);
     await expect(visitor.getByRole("button", { name: "View photo 1 of 1" })).toBeVisible();
     await owner.reload();
-    const live = card(owner, park.name).filter({ hasText: "photos first from now on" });
+    const live = card(owner, park.name).filter({ hasText: "first from now on" });
     await live.getByRole("button", { name: /^Review Super Fan/ }).click();
     await expect(live).toHaveCount(0);
     await trySend();
@@ -417,6 +417,59 @@ test.describe("Visitor photos", () => {
     const files = await sql`SELECT 1 FROM storage.objects
       WHERE bucket_id = 'photos' AND name LIKE ${`parks/${park.slug}/%`}`;
     expect(files).toHaveLength(3); // one photo, three sizes
+  });
+
+  test("a trusted person's note is live right away, and the owner can undo or clear it", async ({
+    page,
+    browser,
+  }) => {
+    const park = await newPark();
+    const userId = await signIn(page, park.slug, "Local Lee");
+    const visitor = await (await browser.newContext()).newPage();
+    const parking = visitor.locator("details").filter({ hasText: "Parking" });
+    const openParking = async () => {
+      await visitor.goto(`/park/${park.slug}`);
+      await parking.locator("summary").click();
+    };
+    const sendNote = async (body: string, reply: RegExp) => {
+      await page.goto(`/park/${park.slug}/amenity/parking`);
+      await page.getByRole("textbox").fill(body);
+      await page.getByRole("button", { name: "Send note" }).click();
+      await expect(page.getByText(reply)).toBeVisible();
+    };
+    const live = /on the park page now/;
+
+    // Trust also replaces the suggestion they had waiting.
+    await sendNote("Old suggestion", /We'll check your note/);
+    await sql`UPDATE profiles SET trusted = true WHERE id = ${userId}`;
+    await sendNote("Park behind the rink", live);
+    await sendNote("Bad wording", live);
+    expect(
+      await sql`SELECT body, status, unchecked FROM amenity_notes
+        WHERE park_id = ${park.id} ORDER BY created_at`,
+    ).toEqual([
+      { body: "Park behind the rink", status: "approved", unchecked: true },
+      { body: "Bad wording", status: "approved", unchecked: true },
+    ]);
+    await openParking();
+    await expect(parking.getByText("Bad wording")).toBeVisible();
+
+    const owner = await (await browser.newContext()).newPage();
+    await openAdmin(owner);
+    const bad = card(owner, park.name).filter({ hasText: "Bad wording" });
+    await expect(bad.getByText("Before this: Park behind the rink")).toBeVisible();
+    await bad.getByRole("button", { name: "Undo note" }).click();
+    await expect(bad).toHaveCount(0);
+    await openParking();
+    await expect(parking.getByText("Park behind the rink")).toBeVisible();
+
+    await owner.getByRole("button", { name: "All of these notes are fine" }).click();
+    await expect(card(owner, park.name)).toHaveCount(0);
+    await openParking();
+    await expect(parking.getByText("Park behind the rink")).toBeVisible();
+
+    await sql`UPDATE profiles SET trusted = false WHERE id = ${userId}`;
+    await sendNote("Needs a look", /We'll check your note/);
   });
 
   test("deleting an account keeps what was approved without the name, and drops the rest", async () => {

@@ -380,7 +380,7 @@ export async function unblockPerson(userId: string): Promise<void> {
   await db.update(profiles).set({ blockedAt: null }).where(eq(profiles.id, userId));
 }
 
-/** true: no daily limit and photos go live right away. false: always review first. */
+/** true: no daily limit, and photos and notes go live right away. false: always review first. */
 export async function setTrusted(userId: string, trusted: boolean): Promise<void> {
   await db.update(profiles).set({ trusted }).where(eq(profiles.id, userId));
 }

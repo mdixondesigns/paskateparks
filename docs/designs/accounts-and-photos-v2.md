@@ -23,12 +23,12 @@ This changes two earlier decisions, approved by Mike on 2026-12-26:
 
 ## Open points
 
-The recommendations below are the working defaults. Items 1 and 4 still need a check before launch.
+The recommendations below are the working defaults. Item 1 still needs a check before launch.
 
 1. **Minimum age.** Recommended: account holders confirm they are 13 or older, and parents upload for younger kids. US children's privacy law (COPPA) has extra rules for under-13s, so get this checked before launch.
 2. **Photo storage.** The project docs estimate about 700 MB of the free 1 GB is used. At that rate there is room for roughly 600 more photos. Recommended: check the real figure in Supabase, launch on the free plan, and upgrade at 800 MB. The docs list the paid plan at $25 a month.
 3. **Who approves photos.** The admin area has one shared password. That works for Mike and Christine, but it won't record who approved what. Recommended: keep it for now.
-4. **Photo permission wording.** Uploaders need to confirm that they took the photo and that the site may use it. Someone needs to approve the exact words.
+4. **Photo permission wording.** Decided 2026-12-26, not reviewed by a lawyer: "I took these photos or have permission from the person who did. Anyone easy to recognize is OK with being shown. Pennsylvania Skateparks can show the photos on its website and social media with my display name."
 
 ## Phase 1: sign-in
 
@@ -89,10 +89,12 @@ The numbers are `[proposed]` and live in `src/lib/photos.ts`.
 
 ### Trusted people (Mike, 2026-12-26)
 
-- Their photos go live right away, including amenity photos. Their notes still wait for approval `[proposed]`.
-- `/admin/photos` lists those photos under "Live, not checked yet", with a button to clear them all at once.
+- Their photos and notes go live right away, including amenity photos.
+- `/admin/photos` lists them under "Photos live, not checked yet" and "Notes live, not checked yet". Each list has a button to clear it all at once.
+- Undoing a note brings back the one before it. Notes have no "Report" link, so the daily reminder counts unchecked notes too.
+- Only photos earn trust. Approved notes don't count toward it.
 - Photos that went live this way don't count toward trust until the owner has checked them.
-- "Review their photos first" turns trust off for one person. Blocking does too.
+- "Review their photos and notes first" turns trust off for one person. Blocking does too.
 
 ### Instagram credits (Mike, 2026-12-26)
 
@@ -108,7 +110,7 @@ Discussed, but not part of this phase: cropping, obstacle tags, report reasons, 
 
 Do these after the sign-in setup steps in phase 1.
 
-1. **Database:** run `pnpm db:migrate` against staging and production before merging (adds `0010_visitor_contributions.sql`).
+1. **Database:** run `pnpm db:migrate` against staging and production before merging (adds `0010_visitor_contributions.sql` and `0011_trusted_notes.sql`).
 2. **Vercel:** check that `SUPABASE_SECRET_KEY` is set for Production.
 3. **Cloudflare Turnstile (free):** add a widget for `paskateparks.com`. Put its keys in Vercel as `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`. The real CAPTCHA hasn't been tested yet, only a stand-in.
 4. **GitHub, Settings, Secrets and variables, Actions, Variables:** set `PHOTO_UPLOADS` to `on`. This starts the daily job.

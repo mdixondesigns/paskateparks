@@ -3,7 +3,7 @@ import { amenityLabel } from "@/lib/labels";
 
 const STATUS = {
   pending: "Waiting for approval",
-  approved: "Approved",
+  approved: "Accepted",
   declined: "Not used",
   undone: "Taken down",
 } as const;

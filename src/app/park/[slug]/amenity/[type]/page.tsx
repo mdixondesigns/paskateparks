@@ -25,6 +25,7 @@ interface PageProps {
 
 const NOTE_COPY: Record<string, string> = {
   ok: "Thanks! We'll check your note before it goes on the park page.",
+  live: "Thanks! Your note is on the park page now.",
   empty: "Write a note first.",
   no_park: "This park can't take notes right now.",
 };
@@ -90,7 +91,10 @@ export default async function AmenityPage({ params, searchParams }: PageProps) {
               Community note
             </h2>
             {message ? (
-              <p role={noteResult === "ok" ? "status" : "alert"} className="mb-3 font-medium">
+              <p
+                role={noteResult === "ok" || noteResult === "live" ? "status" : "alert"}
+                className="mb-3 font-medium"
+              >
                 {message}
               </p>
             ) : null}

@@ -395,6 +395,8 @@ export const amenityNotes = pgTable("amenity_notes", {
   status: text("status", { enum: ["pending", "approved", "declined", "undone"] })
     .notNull()
     .default("pending"),
+  /** Went live because the author is trusted; the owner hasn't looked yet. */
+  unchecked: boolean("unchecked").notNull().default(false),
   decisionNote: text("decision_note"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   decidedAt: timestamp("decided_at", { withTimezone: true }),

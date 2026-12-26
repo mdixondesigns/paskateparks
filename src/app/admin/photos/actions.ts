@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import { approveNote, declineNote, undoNote } from "@/lib/amenity-notes";
+import { approveNote, declineNote, markNotesChecked, undoNote } from "@/lib/amenity-notes";
 import {
   approvePhoto,
   blockPerson,
@@ -40,7 +40,7 @@ export async function takeDownAction(form: FormData): Promise<void> {
   revalidatePath("/admin/photos");
 }
 
-/** Handles one photo or, from "All of these are fine", several. */
+/** Handles one photo or, from "All of these photos are fine", several. */
 export async function checkedAction(form: FormData): Promise<void> {
   await requireAdmin();
   await markChecked(form.getAll("id").map(String));
@@ -81,6 +81,13 @@ export async function approveNoteAction(form: FormData): Promise<void> {
 export async function declineNoteAction(form: FormData): Promise<void> {
   await requireAdmin();
   await declineNote(id(form), cleanText(form.get("note"), NOTE_MAX));
+  revalidatePath("/admin/photos");
+}
+
+/** Handles every note listed, from "All of these notes are fine". */
+export async function notesCheckedAction(form: FormData): Promise<void> {
+  await requireAdmin();
+  await markNotesChecked(form.getAll("id").map(String));
   revalidatePath("/admin/photos");
 }
 
