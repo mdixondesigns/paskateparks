@@ -437,7 +437,7 @@ test.describe("Visitor photos", () => {
       await page.getByRole("button", { name: "Send note" }).click();
       await expect(page.getByText(reply)).toBeVisible();
     };
-    const live = /on the park page now/;
+    const live = /Your note is on the park page now/;
 
     // Trust also replaces the suggestion they had waiting.
     await sendNote("Old suggestion", /We'll check your note/);
