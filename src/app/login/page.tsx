@@ -52,8 +52,12 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
     return (
       <main id="main" className="mx-auto w-full max-w-sm px-4 py-16">
         <h1 className="mb-4 text-2xl font-extrabold tracking-tight">Check your email</h1>
-        <p className="mb-6 text-base">
+        <p className="mb-4 text-base">
           We sent you a sign-in link and a code. Open the link, or enter the code here.
+        </p>
+        <p className="mb-6 text-base">
+          <strong>Don&apos;t see it? Check your spam folder.</strong> Look for an email from PA
+          Skateparks, and mark it “not spam” so the next one reaches your inbox.
         </p>
         {alert}
         <form action={codeSignInAction} className="flex flex-col gap-4">
@@ -76,7 +80,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
           </button>
         </form>
         <p className="mt-6 text-sm text-neutral-600">
-          Nothing arriving? Check spam, or{" "}
+          Still nothing? You can{" "}
           <Link href="/login" className="underline">
             start over
           </Link>
@@ -89,9 +93,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   return (
     <main id="main" className="mx-auto w-full max-w-sm px-4 py-16">
       <h1 className="mb-2 text-2xl font-extrabold tracking-tight">Sign in or join</h1>
-      <p className="mb-6 text-sm text-neutral-600">
-        No password needed. Accounts are for people 13 and older.
-      </p>
+      <p className="mb-6 text-sm text-neutral-600">No password needed.</p>
       {alert}
 
       <form action={googleSignInAction}>

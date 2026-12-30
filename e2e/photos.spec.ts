@@ -65,7 +65,6 @@ test.describe("Visitor photos", () => {
     await page.getByLabel("Code").fill(code!);
     await page.getByRole("button", { name: "Sign in" }).click();
     await page.getByLabel("Display name").fill(name);
-    await page.getByLabel("I am 13 or older").check();
     await page.getByRole("button", { name: "Continue" }).click();
     await expect(page).toHaveURL(new RegExp(`/park/${slug}/photos$`));
     const [user] = await sql<{ id: string }[]>`SELECT id FROM auth.users WHERE email = ${email}`;
@@ -264,7 +263,7 @@ test.describe("Visitor photos", () => {
     await fill(80);
     await trySend();
     await expect(page.getByText(/reached today's limit for new accounts/)).toBeVisible();
-    await expect(page.getByRole("link", { name: "mike@paskateparks.com" }).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: "mike@rampupskate.com" }).first()).toBeVisible();
 
     const owner = await (await browser.newContext()).newPage();
     await openAdmin(owner);

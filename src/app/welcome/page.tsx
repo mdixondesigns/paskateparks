@@ -23,7 +23,6 @@ const ROLES = [
 
 const ERROR_COPY: Record<string, string> = {
   name: `Display names need to be 1 to ${DISPLAY_NAME_MAX} characters.`,
-  age: "Accounts are only for people 13 and older.",
   save: "We couldn't save that. Please try again.",
 };
 
@@ -32,7 +31,6 @@ async function welcomeAction(formData: FormData): Promise<void> {
 
   const displayName = parseDisplayName(formData.get("display_name"));
   if (!displayName) redirect("/welcome?error=name");
-  if (formData.get("age_13") !== "yes") redirect("/welcome?error=age");
   const role = ROLES.find((r) => r.value === formData.get("role"))?.value ?? null;
 
   const supabase = await createClient();
@@ -122,11 +120,6 @@ export default async function WelcomePage({ searchParams }: WelcomePageProps) {
             ))}
           </div>
         </fieldset>
-
-        <label className="flex min-h-11 items-center gap-2">
-          <input type="checkbox" name="age_13" value="yes" required className="size-5 shrink-0" />I
-          am 13 or older
-        </label>
 
         <button
           type="submit"
