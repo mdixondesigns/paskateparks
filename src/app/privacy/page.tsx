@@ -7,6 +7,8 @@
 // page.test.tsx guards the location copy and the contact email against
 // regressing; keep those phrasings if you edit.
 
+import { CONTACT_EMAIL } from "@/lib/photos";
+
 export const dynamic = "force-static";
 
 export const metadata = {
@@ -164,8 +166,8 @@ export default function PrivacyPage() {
         <h2 className="text-lg font-semibold">Contact</h2>
         <p className="mt-2">
           Questions about your privacy, or want your account or data deleted? Email us at{" "}
-          <a className="underline" href="mailto:mike@paskateparks.com">
-            mike@paskateparks.com
+          <a className="underline" href={`mailto:${CONTACT_EMAIL}`}>
+            {CONTACT_EMAIL}
           </a>
           .
         </p>

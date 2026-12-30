@@ -35,8 +35,8 @@ describe("/privacy page (CMT-1: real geolocation handling copy)", () => {
 
   it("provides a contact email", () => {
     render(<PrivacyPage />);
-    const link = screen.getByRole("link", { name: /mike@paskateparks.com/i });
-    expect(link).toHaveAttribute("href", "mailto:mike@paskateparks.com");
+    const link = screen.getByRole("link", { name: /mike@rampupskate.com/i });
+    expect(link).toHaveAttribute("href", "mailto:mike@rampupskate.com");
   });
 
   it("discloses Google Analytics and no advertising cookies", () => {
