@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { COOKIE_NAME, sign, verify } from "@/lib/admin-auth";
 import { env } from "@/lib/public-env";
+import { isContributePath } from "@/lib/photos";
 import { isRetiredBuilderOrShopPath } from "@/lib/retired-urls";
 
 // Phase 9 proxy (formerly middleware — renamed for Next 16 per https://nextjs.org/docs/messages/middleware-to-proxy) — two responsibilities:
@@ -19,15 +20,15 @@ import { isRetiredBuilderOrShopPath } from "@/lib/retired-urls";
 //       threshold (12h used of 24h TTL) → re-issue cookie and pass through.
 //
 //  3. Supabase session refresh for the visitor-accounts routes (/login,
-//     /account, /auth/*) — user-accounts v1, decision 1A + CM6.4.
+//     /account, /welcome, /auth/*, /park/<slug>/photos|amenity/*) — user-accounts v1, decision 1A + CM6.4.
 //     Branch ordering contract: the 410 and /admin/* branches return FIRST,
 //     exactly as before; Supabase code runs only for its own disjoint path
 //     set, so no request ever needs response-cookie merging between the
 //     admin HMAC cookie and Supabase's session cookies.
-//     /account additionally requires a session (redirect to /login).
+//     /account and /welcome additionally require a session (redirect to /login).
 //
 // The matcher (bottom of file) restricts middleware to /builder/*, /shop/*,
-// /admin/*, /login, /account, /auth/* — Vercel Hobby's Edge Middleware
+// /admin/*, /login, /account, /welcome, /auth/*, /park/<slug>/photos|amenity/* — Vercel Hobby's Edge Middleware
 // budget is 1M invocations/mo, and a naive "run on everything" would burn
 // through it via crawler hits on /park/<slug> and the 52 taxonomy archives
 // (CMT-7 outside voice). Supabase's canonical run-on-everything middleware
@@ -39,7 +40,7 @@ import { isRetiredBuilderOrShopPath } from "@/lib/retired-urls";
 //              ▼             ▼                  ▼
 //        /builder|/shop   /admin/*        /login /account /auth/*
 //         410 + body     HMAC gate        Supabase session refresh
-//         (return)       (return)         (+ /account → session gate)
+//         (return)       (return)         (+ /account, /welcome → session gate)
 
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
@@ -98,12 +99,15 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   return NextResponse.next();
 }
 
+const SESSION_REQUIRED = new Set(["/account", "/welcome"]);
+
 function isSupabaseAuthPath(pathname: string): boolean {
   return (
     pathname === "/login" ||
-    pathname === "/account" ||
+    SESSION_REQUIRED.has(pathname) ||
     pathname === "/auth" ||
-    pathname.startsWith("/auth/")
+    pathname.startsWith("/auth/") ||
+    isContributePath(pathname)
   );
 }
 
@@ -138,8 +142,8 @@ async function refreshSupabaseSession(request: NextRequest): Promise<NextRespons
   // table in docs/designs/user-accounts-v1.md).
   const { data } = await supabase.auth.getClaims();
 
-  // /account requires a session; everything else on these routes is public.
-  if (!data?.claims && request.nextUrl.pathname === "/account") {
+  // Everything else on these routes is public.
+  if (!data?.claims && SESSION_REQUIRED.has(request.nextUrl.pathname)) {
     const loginUrl = new URL("/login", request.url);
     return NextResponse.redirect(loginUrl);
   }
@@ -155,6 +159,9 @@ export const config = {
     "/admin",
     "/login",
     "/account",
+    "/welcome",
+    "/park/:slug/photos",
+    "/park/:slug/amenity/:type",
     "/auth/:path*",
   ],
 };

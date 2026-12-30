@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import * as schema from "./schema";
 
 describe("Drizzle schema — exports match STACK-PIVOT.md §Final schema", () => {
-  it("exports all 12 tables", () => {
+  it("exports all 14 tables", () => {
     const expectedTables = [
       "parks",
       "parkRenovations",
@@ -22,6 +22,8 @@ describe("Drizzle schema — exports match STACK-PIVOT.md §Final schema", () =>
       "parkPhotos",
       "suggestions",
       "profiles", // user accounts v1 (docs/designs/user-accounts-v1.md)
+      "amenityNotes",
+      "photoSubmissions", // docs/designs/accounts-and-photos-v2.md
     ];
     for (const name of expectedTables) {
       expect(schema, `missing table export: ${name}`).toHaveProperty(name);

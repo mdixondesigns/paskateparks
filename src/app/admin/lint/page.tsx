@@ -36,6 +36,7 @@ export default async function AdminLintPage() {
     >
       <header style={{ marginBottom: "2rem" }}>
         <h1 style={{ fontSize: "1.75rem", margin: 0 }}>Data lint</h1>
+        <Link href="/admin/photos">Photos to review</Link>
         <p style={{ color: "#666", margin: "0.25rem 0 0", fontSize: "0.875rem" }}>
           Four data-quality checks. Warnings indicate drift that breaks production if accumulated;
           info chips are owner-actionable backlogs.

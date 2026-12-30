@@ -35,6 +35,19 @@ const pooledClient = postgres(dbEnv.DATABASE_URL, {
   connect_timeout: 10,
 });
 
+// One query at a time per connection; the rest wait their turn. By default
+// postgres.js sends more queries down a busy connection, and Supavisor in
+// transaction mode never answers some of them (those without parameters): 4 at
+// once over 3 connections hung every time on staging, 2026-12-26. A local
+// database has no Supavisor, so it can't show this.
+//
+// `onexecute` is postgres.js's own hook, missing from its types: returning false
+// means "don't add to this connection yet". sql.begin passes its own, so the
+// caller's options must win. `max_pipeline: 0` looks simpler but breaks begin.
+const { unsafe } = pooledClient;
+pooledClient.unsafe = ((query, params, options) =>
+  unsafe(query, params, { onexecute: () => false, ...options } as typeof options)) as typeof unsafe;
+
 export const dbPooled = drizzle(pooledClient, { schema });
 
 export type PooledDatabase = typeof dbPooled;

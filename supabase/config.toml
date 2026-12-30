@@ -162,7 +162,7 @@ site_url = "http://localhost:3000"
 # The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
 # external_url = ""
 # A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-additional_redirect_urls = ["http://localhost:3000"]
+additional_redirect_urls = ["http://localhost:3000", "http://localhost:3000/auth/callback"]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
 jwt_expiry = 3600
 # JWT issuer URL. If not set, defaults to auth.external_url.
@@ -226,9 +226,8 @@ enable_signup = true
 # addresses. If disabled, only the new email is required to confirm.
 double_confirm_changes = true
 # If enabled, users need to confirm their email address before signing in.
-# ON to match production (user-accounts v1 requires confirmed email) — the
-# flagship E2E reads the confirmation link from Mailpit (port 54324), so
-# local exercises the same signup → email → confirm flow as prod.
+# Keep ON, here and in production. Supabase still accepts password signups on
+# its API; with this off, anyone could register someone else's address.
 enable_confirmations = true
 # If enabled, users will need to reauthenticate or have logged in recently to change their password.
 secure_password_change = false
@@ -254,14 +253,17 @@ otp_expiry = 3600
 # subject = "You have been invited"
 # content_path = "./supabase/templates/invite.html"
 
-# Confirmation email uses the token_hash + verifyOtp pattern (user-accounts
-# v1, decision CM6.5): the link targets OUR /auth/confirm route, not
-# Supabase's /auth/v1/verify redirect chain. The production dashboard's
-# Confirm-signup template must be set to the same body (launch checklist in
-# docs/designs/user-accounts-v1.md).
+# Both sign-in emails use one body (docs/designs/accounts-and-photos-v2.md).
+# Supabase sends "confirmation" to new people and "magic_link" to returning
+# ones. The link targets OUR /auth/confirm route with a token_hash. Set both
+# templates in the production dashboard to the same body.
 [auth.email.template.confirmation]
-subject = "Confirm your email — Pennsylvania Skateparks"
-content_path = "./supabase/templates/confirmation.html"
+subject = "Your Pennsylvania Skateparks sign-in link"
+content_path = "./supabase/templates/sign-in.html"
+
+[auth.email.template.magic_link]
+subject = "Your Pennsylvania Skateparks sign-in link"
+content_path = "./supabase/templates/sign-in.html"
 
 # Uncomment to customize notification email template
 # [auth.email.notification.password_changed]
@@ -348,6 +350,14 @@ url = ""
 skip_nonce_check = false
 # If enabled, it will allow the user to successfully authenticate when the provider does not return an email address.
 email_optional = false
+
+# Placeholder credentials: enough to test that the button leaves for Google.
+# Real ones live only in the Supabase dashboard.
+[auth.external.google]
+enabled = true
+client_id = "local-placeholder"
+secret = "local-placeholder"
+skip_nonce_check = true
 
 # Allow Solana wallet holders to sign in to your project via the Sign in with Solana (SIWS, EIP-4361) standard.
 # You can configure "web3" rate limit in the [auth.rate_limit] section and set up [auth.captcha] if self-hosting.
