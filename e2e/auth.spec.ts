@@ -63,7 +63,6 @@ test.describe("Passwordless sign-in", () => {
   async function finishWelcome(page: Page, name: string) {
     await expect(page).toHaveURL(/\/welcome$/);
     await page.getByLabel("Display name").fill(name);
-    await page.getByLabel("I am 13 or older").check();
     await page.getByRole("button", { name: "Continue" }).click();
     await expect(page).toHaveURL(/\/account$/);
     await expect(page.getByRole("heading", { name })).toBeVisible();
@@ -133,8 +132,8 @@ test.describe("Passwordless sign-in", () => {
     await expect(page).toHaveURL(/\/welcome$/);
   });
 
-  test("welcome can't be skipped, and needs the age confirmation", async ({ page }) => {
-    const email = address("age");
+  test("welcome can't be skipped, and needs a display name", async ({ page }) => {
+    const email = address("noname");
     await askForEmail(page, email);
     await page.getByLabel("Code").fill((await signInEmail(email)).code);
     await page.getByRole("button", { name: "Sign in" }).click();
@@ -149,9 +148,9 @@ test.describe("Passwordless sign-in", () => {
       .evaluate((form: HTMLFormElement) => {
         form.noValidate = true;
       });
-    await page.getByLabel("Display name").fill("Too Young");
+    await page.getByLabel("Display name").fill("   ");
     await page.getByRole("button", { name: "Continue" }).click();
-    await expect(alert(page)).toHaveText(/13 and older/);
+    await expect(alert(page)).toHaveText(/1 to 50 characters/);
   });
 
   test("a password registered first on someone else's email never works", async ({ page }) => {

@@ -1,3 +1,5 @@
+import { CONTACT_EMAIL } from "@/lib/photos";
+
 export const dynamic = "force-static";
 
 export const metadata = {
@@ -16,8 +18,8 @@ export default function AboutPage() {
       </p>
       <p className="mt-4">
         Connect with me at{" "}
-        <a className="underline" href="mailto:mike@paskateparks.com">
-          mike@paskateparks.com
+        <a className="underline" href={`mailto:${CONTACT_EMAIL}`}>
+          {CONTACT_EMAIL}
         </a>{" "}
         or{" "}
         <a

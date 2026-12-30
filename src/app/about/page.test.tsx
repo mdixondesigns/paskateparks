@@ -12,9 +12,9 @@ describe("/about page", () => {
 
   it("links the contact email and Instagram", () => {
     render(<AboutPage />);
-    expect(screen.getByRole("link", { name: /mike@paskateparks\.com/i })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /mike@rampupskate\.com/i })).toHaveAttribute(
       "href",
-      "mailto:mike@paskateparks.com",
+      "mailto:mike@rampupskate.com",
     );
     expect(screen.getByRole("link", { name: "@paskateparks" })).toHaveAttribute(
       "href",

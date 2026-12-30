@@ -23,7 +23,7 @@ export function isTrusted(ownersChoice: boolean | null, approvedPhotos: number):
   return ownersChoice ?? approvedPhotos >= TRUSTED_AFTER;
 }
 
-export const CONTACT_EMAIL = "mike@paskateparks.com";
+export const CONTACT_EMAIL = "mike@rampupskate.com";
 
 export type Allowance = "ok" | "check" | "too_many" | "not_allowed";
 

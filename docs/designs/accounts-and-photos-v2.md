@@ -25,7 +25,7 @@ This changes two earlier decisions, approved by Mike on 2026-12-26:
 
 The recommendations below are the working defaults. Item 1 still needs a check before launch.
 
-1. **Minimum age.** Recommended: account holders confirm they are 13 or older, and parents upload for younger kids. US children's privacy law (COPPA) has extra rules for under-13s, so get this checked before launch.
+1. **Minimum age.** Decided 2026-12-30: no age checkbox, and nothing about age on the sign-in page. Only the privacy page says accounts are for people 13 and older. Not reviewed by a lawyer.
 2. **Photo storage.** The project docs estimate about 700 MB of the free 1 GB is used. At that rate there is room for roughly 600 more photos. Recommended: check the real figure in Supabase, launch on the free plan, and upgrade at 800 MB. The docs list the paid plan at $25 a month.
 3. **Who approves photos.** The admin area has one shared password. That works for Mike and Christine, but it won't record who approved what. Recommended: keep it for now.
 4. **Photo permission wording.** Decided 2026-12-26, not reviewed by a lawyer: "I took these photos or have permission from the person who did. Anyone easy to recognize is OK with being shown. Pennsylvania Skateparks can show the photos on its website and social media with my display name."
@@ -38,7 +38,7 @@ The recommendations below are the working defaults. Item 1 still needs a check b
 - The email has a link and a code. The code covers people whose link opens in a different browser.
 - The link opens a page with a "Finish signing in" button. Some email scanners open links automatically, which would otherwise use up a one-time link.
 - A Cloudflare Turnstile CAPTCHA guards "Email me a link". Bots used the old sign-up, and each fake account can mean an email to a stranger. Supabase checks the CAPTCHA, so skipping the page doesn't help them.
-- A one-time welcome step asks for a display name, parent / skater / both (optional), and confirmation that they are 13 or older. It doesn't suggest the full name from Google, because display names will be public.
+- A one-time welcome step asks for a display name, and parent / skater / both (optional). It doesn't suggest the full name from Google, because display names will be public.
 - Accounts from July still work: signing in with the same email reaches the same account. They see the welcome step once.
 
 **Reused from July:** the profiles table and its access rules, the account page, the header avatar, session handling and email delivery. **Removed:** the password forms, their errors, and the old confirmation email.
