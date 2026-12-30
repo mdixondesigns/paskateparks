@@ -34,6 +34,7 @@
     "content:show": "tsx scripts/content-show.ts",
     "suggestions:digest": "tsx scripts/suggestions-digest.ts",
     "photos:daily": "tsx scripts/photos-daily.ts",
+    "accounts:clean": "tsx scripts/delete-bot-accounts.ts",
     "setup:github": "tsx scripts/setup-github.ts",
     "db:studio": "drizzle-kit studio",
     "migrate-wp": "tsx scripts/migrate-wp.ts",
