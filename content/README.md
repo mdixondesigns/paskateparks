@@ -65,8 +65,9 @@ Rules:
   existing park, list all of its current obstacles plus the new one. Omit a
   list to leave it unchanged.
 - **Photos append.** `photos_add` adds to the end of the gallery; a path that's
-  already there just has its text updated. The first gallery photo is the
-  park's map thumbnail; `hero_photo_path` overrides the hero band only.
+  already there just has its text updated. The park's featured photo is
+  `hero_photo_path`, or the first gallery photo if that isn't set. It's used at
+  the top of the page, on cards and the map, and when someone shares the link.
 - **Status changes** stamp `status_changed_at` automatically. Use
   `temporarily_closed` + `reopen_expected_at` (YYYY-MM-DD) or
   `permanently_closed` — parks are never deleted.

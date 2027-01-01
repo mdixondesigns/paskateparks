@@ -177,9 +177,12 @@ export async function resolvePaths(
 
       const oldStatus = asString(oldRow?.status);
       const newStatus = asString(newRow.status);
-      if (oldStatus && newStatus && oldStatus !== newStatus) {
+      const statusChanged = oldStatus && newStatus && oldStatus !== newStatus;
+      const photoChanged =
+        oldRow && asString(oldRow.hero_photo_path) !== asString(newRow.hero_photo_path);
+      if (statusChanged || photoChanged) {
         // Status flip = park added to or removed from every archive it's tagged
-        // on. Look up its obstacles and fan out.
+        // on. A new featured photo changes its card there. Look up its obstacles and fan out.
         const parkId = asInt(newRow.id);
         if (parkId != null) {
           const obs = await db

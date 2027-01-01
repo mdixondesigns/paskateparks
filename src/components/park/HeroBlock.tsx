@@ -1,33 +1,26 @@
 import { ResponsiveImage } from "./ResponsiveImage";
+import { featuredPhoto } from "@/lib/featured-photo";
 import type { ParkWithRelations } from "@/lib/park-query";
 
 interface Props {
   park: ParkWithRelations;
 }
 
-// Section 1 — hero. Photo (first park_photos by sort_order) + city/state eyebrow
+// Section 1 — hero. Featured photo (src/lib/featured-photo.ts) + city/state eyebrow
 // + park name (H1, the only one on the page) + EST year pill + renovated tag.
 // Per D9 the hero contains photo + city/state + name + established year only.
 // Visual styling is deferred per A6 — semantic structure is set up so VISUAL-DESIGN.md
 // §16 can attach the dark band + photo treatment later.
 export function HeroBlock({ park }: Props) {
-  // Prefer a purpose-shot panorama (parks.hero_photo_path); fall back to the
-  // first gallery photo, which is also the map marker/popup thumbnail. When a
-  // dedicated panorama is set it carries no caption/credit of its own, so the
-  // alt is the generic hero label; the fallback keeps the gallery photo's alt.
-  const galleryLead = park.photos[0];
-  const heroStoragePath = park.heroPhotoPath ?? galleryLead?.storagePath ?? null;
-  const heroAlt = park.heroPhotoPath
-    ? `${park.name} hero photo`
-    : (galleryLead?.altText ?? galleryLead?.caption ?? `${park.name} hero photo`);
+  const featured = featuredPhoto(park);
   const renovationYears = park.renovations.map((r) => r.year);
 
   return (
     <header className="px-4 py-6">
-      {heroStoragePath ? (
+      {featured ? (
         <ResponsiveImage
-          storagePath={heroStoragePath}
-          alt={heroAlt}
+          storagePath={featured.storagePath}
+          alt={featured.alt}
           sizes="(max-width: 768px) 100vw, 720px"
           loading="eager"
           fetchPriority="high"

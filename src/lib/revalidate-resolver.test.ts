@@ -132,6 +132,20 @@ describe("resolvePaths — parks UPDATE", () => {
     );
   });
 
+  it("fans out to /obstacle for every tagged obstacle when the featured photo changes", async () => {
+    const db = fakeDb({ obstacles: ["quarter_pipe", "flat_rail"] });
+    const payload: WebhookPayload = {
+      type: "UPDATE",
+      table: "parks",
+      record: { id: 1, slug: "x", county: "Bucks", status: "open", hero_photo_path: "parks/x/photo-02" },
+      old_record: { id: 1, slug: "x", county: "Bucks", status: "open" },
+    };
+    const result = await resolvePaths(payload, db);
+    expect(result.paths).toEqual(
+      expect.arrayContaining(["/obstacle/quarter-pipe", "/obstacle/flat-rail", "/", "/map"]),
+    );
+  });
+
   it("does NOT fan out to /obstacle when status is unchanged", async () => {
     const db = fakeDb({ obstacles: ["quarter_pipe"] });
     const payload: WebhookPayload = {
