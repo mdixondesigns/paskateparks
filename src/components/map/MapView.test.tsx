@@ -84,6 +84,7 @@ const { mapInstance, tileLayerInstance, createdMarkers, L } = vi.hoisted(() => {
     bindPopup: ReturnType<typeof vi.fn>;
     on: ReturnType<typeof vi.fn>;
     openPopup: ReturnType<typeof vi.fn>;
+    getPopup: () => { options: { autoPan?: boolean } };
     addTo: ReturnType<typeof vi.fn>;
     setLatLng: ReturnType<typeof vi.fn>;
     remove: ReturnType<typeof vi.fn>;
@@ -100,12 +101,16 @@ const { mapInstance, tileLayerInstance, createdMarkers, L } = vi.hoisted(() => {
         const handlers = new Map<string, Array<(...args: unknown[]) => unknown>>();
         // Build the mock skeleton first so the on/bindPopup impls can
         // reference `m` (which returns `m` for chainable Leaflet API).
-        const m = {
+        const m: (typeof createdMarkers)[number] = {
           coord,
           handlers,
           bindPopup: vi.fn<AnyFn>(),
           on: vi.fn<AnyFn>(),
           openPopup: vi.fn<AnyFn>(),
+          // Same options object on every call, like Leaflet's bound popup.
+          getPopup: () => ({
+            options: m.bindPopup.mock.calls[0]?.[1] as { autoPan?: boolean },
+          }),
           addTo: vi.fn<AnyFn>(),
           setLatLng: vi.fn<AnyFn>(),
           remove: vi.fn<AnyFn>(),
@@ -601,16 +606,24 @@ describe("MapView — parks prop changes (homepage filters)", () => {
   });
 });
 
-describe("MapView — popup options (autoPan disabled to prevent hover stutter)", () => {
-  it("binds popup with autoPan: false", () => {
+describe("MapView — popup auto-pan", () => {
+  it("pans to fit popups opened from a pin", () => {
     render(<MapView parks={PA_PARKS} />);
-    // bindPopup signature is (factory, options) — assert the options bag.
     for (const m of createdMarkers) {
-      const calls = m.bindPopup.mock.calls;
-      expect(calls.length).toBeGreaterThan(0);
-      const [, opts] = calls[0]!;
-      expect(opts).toEqual({ autoPan: false });
+      expect(m.getPopup().options.autoPan).toBe(true);
     }
+  });
+
+  it("does not pan for list hover, then restores panning (prevents hover stutter)", () => {
+    const { rerender } = render(<MapView parks={PA_PARKS} hoveredParkId={null} />);
+    const marker = createdMarkers[1]!;
+    let autoPanDuringOpen: boolean | undefined;
+    marker.openPopup.mockImplementation(() => {
+      autoPanDuringOpen = marker.getPopup().options.autoPan;
+    });
+    rerender(<MapView parks={PA_PARKS} hoveredParkId={2} />);
+    expect(autoPanDuringOpen).toBe(false);
+    expect(marker.getPopup().options.autoPan).toBe(true);
   });
 });
 
