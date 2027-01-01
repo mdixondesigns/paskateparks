@@ -137,7 +137,13 @@ describe("resolvePaths — parks UPDATE", () => {
     const payload: WebhookPayload = {
       type: "UPDATE",
       table: "parks",
-      record: { id: 1, slug: "x", county: "Bucks", status: "open", hero_photo_path: "parks/x/photo-02" },
+      record: {
+        id: 1,
+        slug: "x",
+        county: "Bucks",
+        status: "open",
+        hero_photo_path: "parks/x/photo-02",
+      },
       old_record: { id: 1, slug: "x", county: "Bucks", status: "open" },
     };
     const result = await resolvePaths(payload, db);
