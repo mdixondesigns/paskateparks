@@ -20,7 +20,11 @@ import {
   shops,
   type obstacleType,
 } from "@/db/schema";
+import { buildPhotoUrl } from "@/components/park/ResponsiveImage";
+import { featuredPhoto } from "@/lib/featured-photo";
+import { metaDescription } from "@/lib/meta-description";
 import { facetsFor, type ParkFacet } from "@/lib/park-facets";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 type ObstacleType = (typeof obstacleType.enumValues)[number];
 
@@ -89,20 +93,37 @@ export async function getParkBySlug(slug: string) {
 export type ParkWithRelations = NonNullable<Awaited<ReturnType<typeof getParkBySlug>>>;
 
 /**
- * Single source of truth for park-page metadata (title + description).
+ * Single source of truth for park-page metadata (title, description, canonical,
+ * and the featured photo shown when someone shares the link).
  * Called by both the standalone route at `src/app/park/[slug]/page.tsx` AND
  * the intercept route at `src/app/@modal/(.)park/[slug]/page.tsx` (eng-review
- * D3 — DRY the duplication that would otherwise drift). Future additions
- * (OG image, twitter card, JSON-LD merge) land here and apply to both routes.
+ * D3 — DRY the duplication that would otherwise drift).
  */
 export async function parkMetadata(slug: string): Promise<Metadata> {
   const park = await getParkBySlug(slug);
   if (!park) return { title: "Park not found" };
+  const title = `${park.name} — PA Skateparks`;
+  const description =
+    metaDescription(park.description) ??
+    `Skatepark in ${park.city}, ${park.state}. Park rules, amenities, photos, and directions.`;
+  const url = `${SITE_URL}/park/${park.slug}`;
+  const featured = featuredPhoto(park);
+
   return {
-    title: `${park.name} — PA Skateparks`,
-    description:
-      park.description?.slice(0, 160) ??
-      `Skatepark in ${park.city}, ${park.state}. Park rules, amenities, photos, and directions.`,
+    title,
+    description,
+    alternates: { canonical: url },
+    openGraph: {
+      type: "website",
+      siteName: SITE_NAME,
+      title: park.name,
+      description,
+      url,
+      ...(featured
+        ? { images: [{ url: buildPhotoUrl(featured.storagePath, 1200), alt: featured.alt }] }
+        : {}),
+    },
+    twitter: { card: featured ? "summary_large_image" : "summary" },
   };
 }
 
@@ -164,7 +185,7 @@ export interface MapParkRow {
   state: string;
   lat: number;
   lng: number;
-  /** Hero photo (sort_order=0) for thumbnail markers + popups. null = stub
+  /** Featured photo for thumbnail markers + popups. null = stub
    *  park with no photos → MapView renders a plain pin instead. */
   heroPhotoPath: string | null;
 }
@@ -191,15 +212,7 @@ export async function getOpenParksForMap(): Promise<MapParkRow[]> {
   const withCoords = rows.filter(hasCoords);
   if (withCoords.length === 0) return [];
 
-  // Batched hero-photo lookup: one query for the sort_order=0 row of every
-  // park on the map. Merged in JS to keep getAllParksForNearby lean for its
-  // other consumer (per-park Nearby Parks sidebar, which doesn't need photos).
-  const ids = withCoords.map((p) => p.id);
-  const heroRows = await db
-    .select({ parkId: parkPhotos.parkId, storagePath: parkPhotos.storagePath })
-    .from(parkPhotos)
-    .where(and(eq(parkPhotos.sortOrder, 0), inArray(parkPhotos.parkId, ids)));
-  const heroByParkId = new Map(heroRows.map((r) => [r.parkId, r.storagePath]));
+  const heroByParkId = await getHeroPhotoFor(withCoords.map((p) => p.id));
 
   return withCoords.map((p) => ({
     id: p.id,
@@ -229,7 +242,8 @@ export async function getAllShopsForNearby() {
 }
 
 /**
- * Hero photo (sort_order = lowest) per park, for the requested park ids.
+ * Featured photo per park, for the requested park ids: parks.hero_photo_path if
+ * set, else the first gallery photo. Same rule as featuredPhoto().
  * Used as the thumbnail on NearbyCard rows on both /park/<slug> and / .
  *
  * Indexed only on the rows we asked for via WHERE inArray — earlier versions
@@ -239,12 +253,21 @@ export async function getAllShopsForNearby() {
  */
 export async function getHeroPhotoFor(parkIds: readonly number[]): Promise<Map<number, string>> {
   if (parkIds.length === 0) return new Map();
-  const rows = await db
-    .select({ parkId: parkPhotos.parkId, storagePath: parkPhotos.storagePath })
-    .from(parkPhotos)
-    .where(inArray(parkPhotos.parkId, [...parkIds]))
-    .orderBy(asc(parkPhotos.parkId), asc(parkPhotos.sortOrder));
+  const [chosen, rows] = await Promise.all([
+    db
+      .select({ id: parks.id, heroPhotoPath: parks.heroPhotoPath })
+      .from(parks)
+      .where(and(inArray(parks.id, [...parkIds]), isNotNull(parks.heroPhotoPath))),
+    db
+      .select({ parkId: parkPhotos.parkId, storagePath: parkPhotos.storagePath })
+      .from(parkPhotos)
+      .where(inArray(parkPhotos.parkId, [...parkIds]))
+      .orderBy(asc(parkPhotos.parkId), asc(parkPhotos.sortOrder)),
+  ]);
   const map = new Map<number, string>();
+  for (const park of chosen) {
+    if (park.heroPhotoPath) map.set(park.id, park.heroPhotoPath);
+  }
   for (const row of rows) {
     if (!map.has(row.parkId)) {
       map.set(row.parkId, row.storagePath);
@@ -476,4 +499,12 @@ export async function getObstaclesWithOpenParks(): Promise<ObstacleType[]> {
     .where(eq(parks.status, "open"))
     .orderBy(asc(parkObstacles.obstacle));
   return rows.map((r) => r.obstacle);
+}
+
+/** Every park page, closed ones included, for the sitemap. */
+export async function getParksForSitemap(): Promise<{ slug: string; updatedAt: Date }[]> {
+  return db
+    .select({ slug: parks.slug, updatedAt: parks.updatedAt })
+    .from(parks)
+    .orderBy(asc(parks.slug));
 }
