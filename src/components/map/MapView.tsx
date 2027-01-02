@@ -100,6 +100,10 @@ const FIT_BOUNDS_PADDING: L.PointTuple = [40, 40];
 const THUMB_PIN_SIZE_PX = 40;
 const THUMB_PIN_ANCHOR: L.PointTuple = [THUMB_PIN_SIZE_PX / 2, THUMB_PIN_SIZE_PX];
 const THUMB_POPUP_ANCHOR: L.PointTuple = [0, -THUMB_PIN_SIZE_PX];
+// Room left around a popup when the map slides to fit it. Top/left is larger
+// to clear the zoom buttons, the attribution, and the mobile close button.
+const POPUP_PAN_PADDING_TOP_LEFT: L.PointTuple = [60, 60];
+const POPUP_PAN_PADDING_BOTTOM_RIGHT: L.PointTuple = [20, 20];
 // ponytail: thumbnails render the existing 400w jpg into a 40px circle —
 // 50KB × N pins. If Vercel bandwidth bills jump, add 80w to the WIDTHS
 // arrays in ResponsiveImage.tsx + scripts/migrate-wp/photos.ts and re-run
@@ -355,18 +359,19 @@ export function MapView({
           })
         : L.marker([park.lat, park.lng]);
       // Lazy popup: the factory runs on first open, not at marker creation.
-      // autoPan: false — Leaflet's default is to slide the map so the popup
-      // stays on-screen. That moveend re-enters handleMoveEnd → updates
-      // mapCenter → re-sorts the list → cards layout-shift under a stationary
-      // cursor → pointerover fires → openPopup again → infinite stutter.
-      // With autoPan off, popups near the map edge may clip slightly;
-      // acceptable tradeoff for stability.
+      // autoPan slides the map so a popup opened from its pin (click, tap or
+      // Enter) is fully visible. List hover turns it off; see the
+      // hoveredParkId effect.
       marker.bindPopup(
         () =>
           buildPopupNode(park, (href) => {
             routerRef.current.push(href);
           }),
-        { autoPan: false },
+        {
+          autoPan: true,
+          autoPanPaddingTopLeft: POPUP_PAN_PADDING_TOP_LEFT,
+          autoPanPaddingBottomRight: POPUP_PAN_PADDING_BOTTOM_RIGHT,
+        },
       );
       marker.on("popupopen", () => onPopupOpenRef.current?.(park.id));
       marker.on("popupclose", () => onPopupCloseRef.current?.(park.id));
@@ -424,11 +429,17 @@ export function MapView({
 
   // hoveredParkId effect — list-card hover/focus target. Open the popup
   // WITHOUT zooming or panning the map (hover should never change viewport).
+  // A pan here would re-sort the list → cards shift under a stationary cursor
+  // → pointerover fires → another popup opens → infinite stutter. Leaflet only
+  // reads autoPan while opening, so switch it off just for this call.
   useEffect(() => {
     if (hoveredParkId == null) return;
     const marker = markersByParkIdRef.current.get(hoveredParkId);
-    if (!marker) return;
+    const popup = marker?.getPopup();
+    if (!marker || !popup) return;
+    popup.options.autoPan = false;
     marker.openPopup();
+    popup.options.autoPan = true;
   }, [hoveredParkId]);
 
   // fitAllRequestId effect — "See all parks" reset (restored 2026-07-06).
